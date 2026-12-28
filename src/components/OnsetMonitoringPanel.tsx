@@ -1,6 +1,7 @@
 "use client";
 
 import OnsetVerificationPanel from "@/components/OnsetVerificationPanel";
+import { sourceDisplayName } from "@/lib/archive-source-label";
 import type { OnsetMonitoring } from "@/lib/substorm-onset-monitoring";
 import type { OnsetVerification } from "@/lib/substorm-onset-verification";
 
@@ -72,7 +73,11 @@ export default function OnsetMonitoringPanel({
                 d: {c30.okRecords}/{c30.records}.
               </p>
               <p>
-                Quellen im 30-d-Fenster: {c30.sources.length > 0 ? c30.sources.join(", ") : "–"} ·
+                Quellen im 30-d-Fenster:{" "}
+                {c30.sources.length > 0
+                  ? c30.sources.map((source) => sourceDisplayName(source)).join(", ")
+                  : "–"}{" "}
+                ·
                 Wechsel: {c30.sourceSwitches} · mittleres Datenalter:{" "}
                 {fmtNum(c30.meanDataAgeMinutes, 0)} min.
               </p>

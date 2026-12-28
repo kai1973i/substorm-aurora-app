@@ -6,6 +6,11 @@ export interface SourceBackupFlags {
   aceBackup?: boolean;
 }
 
+/** Display name for archived source values; archive literals stay unchanged. */
+export function sourceDisplayName(source: string): string {
+  return source === "SOLAR1" ? "SOLAR-1" : source;
+}
+
 /** Combine the base source with explicit backup markers; never duplicate IMAP or ACE. */
 export function sourceBackupLabel(
   source: string | null | undefined,
@@ -13,13 +18,13 @@ export function sourceBackupLabel(
   aceBackup?: boolean,
 ): string {
   if (!source) return "–";
-  const parts = [source];
+  const parts = [sourceDisplayName(source)];
   if (imapBackup && source !== "IMAP") parts.push("IMAP-Backup");
   if (aceBackup && source !== "ACE") parts.push("ACE-Backup");
   return parts.join(" + ");
 }
 
-/** Count source labels over points; e.g. "SOLAR1 + IMAP-Backup (12 Ausgaben) · ACE". */
+/** Count source labels over points; e.g. "SOLAR-1 + IMAP-Backup (12 Ausgaben) · ACE". */
 export function sourceBackupSummary(points: readonly SourceBackupFlags[]): string {
   const counts = new Map<string, number>();
   for (const point of points) {

@@ -135,12 +135,14 @@ test("activity archive keeps IMAP backup markers in points, segments and latest 
   const both = visibleActivitySeries([30, 60], "both");
   const latest = latestActivityValues(view, both);
   assert.equal(latest?.imapBackup, true);
-  assert.equal(sourceBackupLabel(latest?.source, latest?.imapBackup, latest?.aceBackup), "SOLAR1 + IMAP-Backup");
+  assert.equal(sourceBackupLabel(latest?.source, latest?.imapBackup, latest?.aceBackup), "SOLAR-1 + IMAP-Backup");
   assert.equal(sourceBackupLabel("IMAP", true, false), "IMAP");
-  assert.equal(sourceBackupLabel("SOLAR1", true, true), "SOLAR1 + IMAP-Backup + ACE-Backup");
+  assert.equal(sourceBackupLabel("SOLAR1", true, true), "SOLAR-1 + IMAP-Backup + ACE-Backup");
+  assert.equal(sourceBackupLabel("SOLAR1"), "SOLAR-1");
+  assert.equal(sourceBackupLabel("ACE"), "ACE");
   assert.equal(
     sourceBackupSummary(view.points),
-    "SOLAR1 + IMAP-Backup (3 Ausgaben) · SOLAR1",
+    "SOLAR-1 + IMAP-Backup (3 Ausgaben) · SOLAR-1",
   );
 });
 
