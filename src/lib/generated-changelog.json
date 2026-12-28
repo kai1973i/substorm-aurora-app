@@ -1,0 +1,312 @@
+[
+  {
+    "version": "7.0.0",
+    "date": "2026-12-28",
+    "build": "13e2c5c",
+    "changes": [
+      "Validate source switching with real SOLAR-1 and AL data."
+    ],
+    "notes": [
+      {
+        "text": "Validate source switching with real SOLAR-1 and AL data.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "6.0.0",
+    "date": "2026-12-28",
+    "build": "36cc85a",
+    "changes": [
+      "Use strict SOLAR1/ACE source selection for the live forecast."
+    ],
+    "notes": [
+      {
+        "text": "Use strict SOLAR1/ACE source selection for the live forecast.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "5.0.0",
+    "date": "2026-12-28",
+    "build": "8ac6e46",
+    "changes": [
+      "Add onset traffic lights and strengthen PWA behavior."
+    ],
+    "notes": [
+      {
+        "text": "Add onset traffic lights and strengthen PWA behavior.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "4.3.1",
+    "date": "2026-12-27",
+    "build": "2d4f039",
+    "changes": [
+      "Fix duplicate chart tooltips."
+    ],
+    "notes": [
+      {
+        "text": "Fix duplicate chart tooltips.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "4.3.0",
+    "date": "2026-12-27",
+    "build": "9cfbd6f",
+    "changes": [
+      "Gate GitHub Pages deploy on verification."
+    ],
+    "notes": [
+      {
+        "text": "Gate GitHub Pages deploy on verification.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "4.2.4",
+    "date": "2026-12-27",
+    "build": "852d39a",
+    "changes": [
+      "KI-Transparenz für Prognosemodelle und Entwicklung ergänzen Ein neuer Abschnitt in der Methodik, im README und im Wiki nennt die gelernten Prognosemodelle, grenzt sie von Physik- und Erfahrungsmodellen ab und weist auf die Entwicklung mit Hilfe eines Code-Agenten hin. Die Verantwortung bleibt beim Betreiber; zur Laufzeit wird kein KI-Dienst aufgerufen."
+    ],
+    "notes": [
+      {
+        "text": "KI-Transparenz für Prognosemodelle und Entwicklung ergänzen Ein neuer Abschnitt in der Methodik, im README und im Wiki nennt die gelernten Prognosemodelle, grenzt sie von Physik- und Erfahrungsmodellen ab und weist auf die Entwicklung mit Hilfe eines Code-Agenten hin. Die Verantwortung bleibt beim Betreiber; zur Laufzeit wird kein KI-Dienst aufgerufen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      }
+    ]
+  },
+  {
+    "version": "4.2.3",
+    "date": "2026-12-27",
+    "build": "fe95020",
+    "changes": [
+      "Prüf-Workflow für Pull Requests und main-Pushes ergänzen."
+    ],
+    "notes": [
+      {
+        "text": "Prüf-Workflow für Pull Requests und main-Pushes ergänzen.",
+        "category": "verbessert",
+        "link": "?tab=pruefung#aktivitaetspruefung"
+      }
+    ]
+  },
+  {
+    "version": "4.2.2",
+    "date": "2026-12-27",
+    "build": "e472852",
+    "changes": [
+      "MIT-Lizenz für das Repository ergänzen."
+    ],
+    "notes": [
+      {
+        "text": "MIT-Lizenz für das Repository ergänzen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "4.2.1",
+    "date": "2026-12-27",
+    "build": "af9c28d",
+    "changes": [
+      "GitHub-Wiki im README verlinken."
+    ],
+    "notes": [
+      {
+        "text": "GitHub-Wiki im README verlinken.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "4.2.0",
+    "date": "2026-12-27",
+    "build": "2b26eb4",
+    "changes": [
+      "Optionale Ortszeit-Anzeige in Einstellungen ergänzen."
+    ],
+    "notes": [
+      {
+        "text": "Optionale Ortszeit-Anzeige in Einstellungen ergänzen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "4.1.1",
+    "date": "2026-12-27",
+    "build": "0da12fa",
+    "changes": [
+      "Beispiele um direkten Link zum Aktivitätsverlauf ergänzen."
+    ],
+    "notes": [
+      {
+        "text": "Beispiele um direkten Link zum Aktivitätsverlauf ergänzen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      }
+    ]
+  },
+  {
+    "version": "4.1.0",
+    "date": "2026-12-27",
+    "build": "fbcb135",
+    "changes": [
+      "Datenschutzerklärung nachziehen und Aktivitätshinweise an sichtbaren Tab binden."
+    ],
+    "notes": [
+      {
+        "text": "Datenschutzerklärung nachziehen und Aktivitätshinweise an sichtbaren Tab binden.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      }
+    ]
+  },
+  {
+    "version": "4.0.0",
+    "date": "2026-12-27",
+    "build": "d6fd8aa",
+    "changes": [
+      "Diagramme der Beispiele auf schmalen Bildschirmen lesbar machen.",
+      "Beispiele an die heutige App anpassen und um G5 ergänzen.",
+      "Aktivitätsverlauf als Archivkachel in Daten & Modelle einführen."
+    ],
+    "notes": [
+      {
+        "text": "Diagramme der Beispiele auf schmalen Bildschirmen lesbar machen.",
+        "category": "verbessert"
+      },
+      {
+        "text": "Beispiele an die heutige App anpassen und um G5 ergänzen.",
+        "category": "verbessert"
+      },
+      {
+        "text": "Aktivitätsverlauf als Archivkachel in Daten & Modelle einführen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      }
+    ]
+  },
+  {
+    "version": "3.1.0",
+    "date": "2026-12-27",
+    "build": "aae1bd9",
+    "changes": [
+      "60-Minuten-Kachel aus der Aktivitätsampel entfernen.",
+      "Prüfausgaben ohne rohe OMNI-URLs schreiben."
+    ],
+    "notes": [
+      {
+        "text": "60-Minuten-Kachel aus der Aktivitätsampel entfernen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Prüfausgaben ohne rohe OMNI-URLs schreiben.",
+        "category": "verbessert",
+        "link": "?tab=pruefung#aktivitaetspruefung"
+      }
+    ]
+  },
+  {
+    "version": "3.0.0",
+    "date": "2026-12-27",
+    "build": "4968d70",
+    "changes": [
+      "Kleinigkeiten an Aktivitätsampel und Detailkachel bereinigen.",
+      "Qualitätshinweise auf der Aktivitätsampel anzeigen und Kommentar korrigieren.",
+      "Tests für Aktivitäts-Deep-Links und Ampel-Zustände ergänzen.",
+      "Doppelten Detail-Link in der Aktivitätsampel entfernen.",
+      "Ungenutzten internen Modell-Lader der Aktivitätskachel entfernen.",
+      "Aktivitätsverlauf-Deep-Link öffnen und Texte angleichen.",
+      "Aktivitätsampel wieder mit Schwellen je Stufe.",
+      "Aktivitätsampel kompakt in der Übersicht, Detailkachel unter Daten & Modelle.",
+      "Weitere 5 Änderungen in dieser Version."
+    ],
+    "notes": [
+      {
+        "text": "Kleinigkeiten an Aktivitätsampel und Detailkachel bereinigen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Qualitätshinweise auf der Aktivitätsampel anzeigen und Kommentar korrigieren.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Tests für Aktivitäts-Deep-Links und Ampel-Zustände ergänzen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Doppelten Detail-Link in der Aktivitätsampel entfernen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Ungenutzten internen Modell-Lader der Aktivitätskachel entfernen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Aktivitätsverlauf-Deep-Link öffnen und Texte angleichen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Aktivitätsampel wieder mit Schwellen je Stufe.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Aktivitätsampel kompakt in der Übersicht, Detailkachel unter Daten & Modelle.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      },
+      {
+        "text": "Weitere 5 Änderungen in dieser Version.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
+    "version": "2.0.0",
+    "date": "2026-12-27",
+    "build": "0b04b6e",
+    "changes": [
+      "Aktivitätsverlauf, Versionshinweise und Prüfdetails ergänzen."
+    ],
+    "notes": [
+      {
+        "text": "Aktivitätsverlauf, Versionshinweise und Prüfdetails ergänzen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      }
+    ]
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-12-27",
+    "build": "8fa13ce",
+    "changes": [
+      "H=60-Tail-Abbildung ausliefern und Live-Domäne kennzeichnen."
+    ],
+    "notes": [
+      {
+        "text": "H=60-Tail-Abbildung ausliefern und Live-Domäne kennzeichnen.",
+        "category": "verbessert",
+        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+      }
+    ]
+  }
+]

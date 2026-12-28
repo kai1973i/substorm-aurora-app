@@ -1,0 +1,56 @@
+{
+  "generatedBy": "Python LightGBM reference (lightgbm.Booster.predict) on the 99-feature vectors of tests/fixtures/substormOnsetGolden.json",
+  "note": "raw = raw_score=True (margin); value_nt = max(0, booster.predict(x)) with Tweedie exp link or identity link for quantile. For H=60 tweedie15, value_nt then includes the shipped monotone upper hinge tail map p + beta*max(0, p - 200 nT) with beta=0.78256757; both golden cases stay below 200 nT, so the hinge adds 0 here (the app test also checks the hinge with a synthetic threshold).",
+  "tailMap": {
+    "horizon_minutes": 60,
+    "model_name": "tweedie15",
+    "threshold_nt": 200.0,
+    "beta": 0.78256757
+  },
+  "cases": {
+    "30": {
+      "tweedie15": {
+        "live": {
+          "raw": 4.96407056608275,
+          "value_nt": 143.17541632527534
+        },
+        "fallback": {
+          "raw": 4.765968390786731,
+          "value_nt": 117.44479469397974
+        }
+      },
+      "quantile75_full": {
+        "live": {
+          "raw": 202.63806500382137,
+          "value_nt": 202.63806500382137
+        },
+        "fallback": {
+          "raw": 163.69988064570927,
+          "value_nt": 163.69988064570927
+        }
+      }
+    },
+    "60": {
+      "tweedie15": {
+        "live": {
+          "raw": 5.0830710181718475,
+          "value_nt": 161.26855489494025
+        },
+        "fallback": {
+          "raw": 4.57551055439801,
+          "value_nt": 97.07758987714278
+        }
+      },
+      "quantile75_full": {
+        "live": {
+          "raw": 231.5166522974122,
+          "value_nt": 231.5166522974122
+        },
+        "fallback": {
+          "raw": 113.80689993400098,
+          "value_nt": 113.80689993400098
+        }
+      }
+    }
+  }
+}
