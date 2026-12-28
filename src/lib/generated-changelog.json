@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.3.3",
+    "date": "2026-12-28",
+    "build": "3f70811",
+    "changes": [
+      "Darstellung intern ausgelöster Substürme korrigieren."
+    ],
+    "notes": [
+      {
+        "text": "Darstellung intern ausgelöster Substürme korrigieren.",
+        "category": "behoben"
+      }
+    ]
+  },
+  {
     "version": "8.3.2",
     "date": "2026-12-28",
     "build": "66bbc51",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "GitHub-Wiki im README verlinken.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "4.2.0",
-    "date": "2026-12-27",
-    "build": "2b26eb4",
-    "changes": [
-      "Optionale Ortszeit-Anzeige in Einstellungen ergänzen."
-    ],
-    "notes": [
-      {
-        "text": "Optionale Ortszeit-Anzeige in Einstellungen ergänzen.",
         "category": "verbessert"
       }
     ]
