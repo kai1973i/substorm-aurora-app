@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.2.4",
+    "date": "2026-12-28",
+    "build": "1718519",
+    "changes": [
+      "Live-Kacheln: Quelle SOLAR-1 anzeigen."
+    ],
+    "notes": [
+      {
+        "text": "Live-Kacheln: Quelle SOLAR-1 anzeigen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "8.2.3",
     "date": "2026-12-28",
     "build": "341e182",
@@ -278,27 +292,6 @@
         "text": "Aktivitätsverlauf als Archivkachel in Daten & Modelle einführen.",
         "category": "verbessert",
         "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      }
-    ]
-  },
-  {
-    "version": "3.1.0",
-    "date": "2026-12-27",
-    "build": "aae1bd9",
-    "changes": [
-      "60-Minuten-Kachel aus der Aktivitätsampel entfernen.",
-      "Prüfausgaben ohne rohe OMNI-URLs schreiben."
-    ],
-    "notes": [
-      {
-        "text": "60-Minuten-Kachel aus der Aktivitätsampel entfernen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Prüfausgaben ohne rohe OMNI-URLs schreiben.",
-        "category": "verbessert",
-        "link": "?tab=pruefung#aktivitaetspruefung"
       }
     ]
   }
