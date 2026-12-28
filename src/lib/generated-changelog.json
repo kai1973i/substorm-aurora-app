@@ -1,5 +1,20 @@
 [
   {
+    "version": "8.2.2",
+    "date": "2026-12-28",
+    "build": "139f872",
+    "changes": [
+      "Versionsnotizen synthetisch pruefen."
+    ],
+    "notes": [
+      {
+        "text": "Versionsnotizen synthetisch pruefen.",
+        "category": "verbessert",
+        "link": "?tab=pruefung#aktivitaetspruefung"
+      }
+    ]
+  },
+  {
     "version": "8.2.1",
     "date": "2026-12-28",
     "build": "c23f725",
@@ -332,21 +347,6 @@
       {
         "text": "Weitere 5 Änderungen in dieser Version.",
         "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "2.0.0",
-    "date": "2026-12-27",
-    "build": "0b04b6e",
-    "changes": [
-      "Aktivitätsverlauf, Versionshinweise und Prüfdetails ergänzen."
-    ],
-    "notes": [
-      {
-        "text": "Aktivitätsverlauf, Versionshinweise und Prüfdetails ergänzen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
       }
     ]
   }
