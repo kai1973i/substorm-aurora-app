@@ -1,0 +1,28 @@
+{
+  "name": "substorm-aurora-app",
+  "version": "7.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "PWA für Substurm-Vorhersage, Polarlicht-Oval und lokale Sichtbarkeit",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "cgm:build": "node --experimental-strip-types scripts/build-cgm-grid.mts",
+    "icons:build": "node scripts/generate-pwa-icons.mjs",
+    "snapshot:sync": "node --experimental-strip-types scripts/sync-data-snapshot.mts --sync",
+    "snapshot:check": "node --experimental-strip-types scripts/sync-data-snapshot.mts --check"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,133 @@
+name: Deploy to GitHub Pages
+
+on:
+  workflow_run:
+    workflows: [Verify]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: read # Push-Bereich aus dem Verify-Lauf lesen
+  contents: write # Versions-Commit zurück auf main
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+      - name: Download push range
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: push-range-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+          path: ${{ runner.temp }}/push-range
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Validate push range
+        if: github.event_name == 'workflow_run'
+        id: push_range
+        env:
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const range = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/push-range/push-range.json`, "utf8"));
+            if (typeof range.before !== "string" || typeof range.after !== "string" ||
+                !/^[0-9a-f]{40}$/.test(range.before) || !/^[0-9a-f]{40}$/.test(range.after) ||
+                range.after !== process.env.EXPECTED_SHA) {
+              throw new Error("Invalid push range or SHA mismatch");
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `before=${range.before}\nafter=${range.after}\n`);
+          '
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Version nach Aufwand erhöhen
+        id: version
+        if: github.event_name == 'workflow_run' && steps.push_range.outputs.before != '0000000000000000000000000000000000000000'
+        run: |
+          node --experimental-strip-types scripts/bump-version.mts \
+            --before "${{ steps.push_range.outputs.before }}" \
+            --after "${{ steps.push_range.outputs.after }}"
+      - name: Versions-Commit auf main pushen
+        if: steps.version.outputs.bump != '' && steps.version.outputs.bump != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json src/lib/generated-changelog.json
+          git commit -q -m "Version ${{ steps.version.outputs.version }} (Aufwand: ${{ steps.version.outputs.effort }} Zeilen, ${{ steps.version.outputs.bump }}) [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "Version ${{ steps.version.outputs.version }} auf main gepusht."
+              exit 0
+            fi
+            sleep 5
+            git pull --rebase -q origin main || true
+          done
+          echo "Versions-Commit konnte nicht auf main gepusht werden." >&2
+          exit 1
+      - name: Verify build base
+        if: github.event_name == 'workflow_run'
+        env:
+          VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
+          BUMP: ${{ steps.version.outputs.bump }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BUMP" && "$BUMP" != "none" ]]; then
+            BUILD_BASE="$(git rev-parse HEAD^)"
+          else
+            BUILD_BASE="$(git rev-parse HEAD)"
+          fi
+          if [[ "$BUILD_BASE" != "$VERIFIED_SHA" ]]; then
+            echo "Build base differs from the verified commit; refusing to deploy." >&2
+            exit 1
+          fi
+      - name: Build static site
+        run: GITHUB_SHA="$BUILD_SHA" npm run build
+        env:
+          BUILD_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          GITHUB_PAGES: "true"
+          NEXT_PUBLIC_BASE_PATH: "/${{ github.event.repository.name }}"
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
