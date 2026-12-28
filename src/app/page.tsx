@@ -1292,8 +1292,8 @@ export default function Home() {
                         Basisrate im Testzeitraum 2022–2024: {fmtNum(v.baseRate * 100, 1)} % pro 60 Minuten.
                         Werte über 35 % sind deutlich erhöht. Die Schwelle ändert nur die
                         Alarm-Einstufung, nicht die Wahrscheinlichkeit. Etwa 40 % der Substürme
-                        werden intern ausgelöst und sind aus dem Sonnenwind allein nicht
-                        vorhersagbar.
+                        werden intern ausgelöst; dabei ist kein Auslöser im Sonnenwind erkennbar.
+                        Ihr genauer Zeitpunkt folgt nicht allein aus dem Sonnenwind.
                       </p>
                     </>
                   ) : (
@@ -2371,9 +2371,12 @@ export default function Home() {
             </li>
             <li>
               <strong>Substürme sind teilweise intern ausgelöst.</strong> Horton et al. (2003)
-              ordnen etwa 40 % der Substürme internen Prozessen zu, etwa 40 % einem externen
-              Auslöser und 20 % einer Mischform. Ein reines Solarwind-Modell kann intern
-              ausgelöste Substürme nicht vorhersagen.
+              ordnen in einer Modellklassifikation etwa 40 % der Substürme einer internen
+              Auslösung zu, etwa 40 % einem externen Auslöser und 20 % einer linearen
+              Filterantwort ohne eigenen Auslöser. Bei intern ausgelösten Substürmen ist kein
+              Auslöser im Sonnenwind erkennbar; ihr genauer Zeitpunkt folgt nicht allein aus
+              dem Sonnenwind. Die Arbeit warnt, dass Zeitunsicherheiten eine scharfe Trennung
+              von Typ I und Typ II erschweren.
             </li>
             <li>
               <strong>WINDMI trifft nicht jeden Onset.</strong> Adhya et al. (2025) finden eine

@@ -1049,7 +1049,10 @@ aufgerufen.
 
 - Modelle sind probabilistisch bzw. stark vereinfacht; keine Garantie für einzelne Substürme.
 - Der Substurm-Ausblick nennt ein 60-Minuten-Fenster nach Ankunft des Sonnenwinds, keinen genauen
-  Onset-Zeitpunkt. Ein Teil der Substürme ist intern ausgelöst (Horton et al. 2003: ca. 40 %).
+  Onset-Zeitpunkt. Ein Teil der Substürme ist intern ausgelöst (Horton et al. 2003:
+  ca. 40 % Typ I). Weitere 40 % brauchen einen externen Auslöser; 20 % sind eine lineare
+  Filterantwort ohne eigenen Auslöser. Bei intern ausgelösten Substürmen ist kein Auslöser im
+  Sonnenwind erkennbar; ihr genauer Zeitpunkt folgt nicht allein aus dem Sonnenwind.
 - WINDMI trifft beobachtete Onsets nur zu etwa 32 % (Adhya et al. 2025) und unterschätzt
   starke AL-Spitzen.
 - Onset-Listen verschiedener Verfahren stimmen oft zu weniger als 50 % überein (Lao et al. 2024).
