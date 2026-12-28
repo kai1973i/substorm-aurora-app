@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.2.3",
+    "date": "2026-12-28",
+    "build": "341e182",
+    "changes": [
+      "Archive: Quellenanzeige auf SOLAR-1 vereinheitlichen."
+    ],
+    "notes": [
+      {
+        "text": "Archive: Quellenanzeige auf SOLAR-1 vereinheitlichen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "8.2.2",
     "date": "2026-12-28",
     "build": "139f872",
@@ -285,68 +299,6 @@
         "text": "Prüfausgaben ohne rohe OMNI-URLs schreiben.",
         "category": "verbessert",
         "link": "?tab=pruefung#aktivitaetspruefung"
-      }
-    ]
-  },
-  {
-    "version": "3.0.0",
-    "date": "2026-12-27",
-    "build": "4968d70",
-    "changes": [
-      "Kleinigkeiten an Aktivitätsampel und Detailkachel bereinigen.",
-      "Qualitätshinweise auf der Aktivitätsampel anzeigen und Kommentar korrigieren.",
-      "Tests für Aktivitäts-Deep-Links und Ampel-Zustände ergänzen.",
-      "Doppelten Detail-Link in der Aktivitätsampel entfernen.",
-      "Ungenutzten internen Modell-Lader der Aktivitätskachel entfernen.",
-      "Aktivitätsverlauf-Deep-Link öffnen und Texte angleichen.",
-      "Aktivitätsampel wieder mit Schwellen je Stufe.",
-      "Aktivitätsampel kompakt in der Übersicht, Detailkachel unter Daten & Modelle.",
-      "Weitere 5 Änderungen in dieser Version."
-    ],
-    "notes": [
-      {
-        "text": "Kleinigkeiten an Aktivitätsampel und Detailkachel bereinigen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Qualitätshinweise auf der Aktivitätsampel anzeigen und Kommentar korrigieren.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Tests für Aktivitäts-Deep-Links und Ampel-Zustände ergänzen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Doppelten Detail-Link in der Aktivitätsampel entfernen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Ungenutzten internen Modell-Lader der Aktivitätskachel entfernen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Aktivitätsverlauf-Deep-Link öffnen und Texte angleichen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Aktivitätsampel wieder mit Schwellen je Stufe.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Aktivitätsampel kompakt in der Übersicht, Detailkachel unter Daten & Modelle.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      },
-      {
-        "text": "Weitere 5 Änderungen in dieser Version.",
-        "category": "verbessert"
       }
     ]
   }
