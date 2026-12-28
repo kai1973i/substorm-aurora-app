@@ -294,6 +294,38 @@ test("archive records contain derived values only and parse as strict schema", (
   assert.equal(staleRecord.p, null);
   assert.equal(staleRecord.src, "SOLAR1");
 
+  // Backup markers survive build, serialization and parse.
+  const backupRecord = buildOnsetArchiveRecord(
+    { ...status, imapBackupUsed: true, aceBackupUsed: false },
+    nowMs + 25 * MINUTE_MS,
+  );
+  assert.equal(backupRecord.imap, true);
+  assert.equal(backupRecord.ace, undefined);
+  const backupArchive: OnsetArchive = {
+    schema: ONSET_ARCHIVE_SCHEMA,
+    updatedAt: backupRecord.t,
+    retainedDays: 32,
+    records: [backupRecord],
+  };
+  assert.deepEqual(
+    parseOnsetArchive(serializeOnsetArchive(backupArchive)).records[0],
+    backupRecord,
+  );
+  const aceRecord = buildOnsetArchiveRecord(
+    { ...status, imapBackupUsed: false, aceBackupUsed: true },
+    nowMs + 30 * MINUTE_MS,
+  );
+  assert.equal(aceRecord.ace, true);
+  assert.equal(aceRecord.imap, undefined);
+  assert.throws(
+    () =>
+      parseOnsetArchive({
+        schema: ONSET_ARCHIVE_SCHEMA,
+        records: [{ ...backupRecord, imap: "ja" }],
+      }),
+    /IMAP-Backup-Kennzeichen/,
+  );
+
   assert.throws(() => parseOnsetArchive({ schema: "other/1", records: [] }), /nicht unterstützt/);
   assert.throws(() => parseOnsetArchive("kein json"), /kein gültiges JSON/);
   assert.throws(
@@ -328,6 +360,25 @@ test("archive records contain derived values only and parse as strict schema", (
   });
   assert.equal(scrubbed.records[0].s, "incomplete");
   assert.equal(scrubbed.records[0].p, null);
+});
+
+test("onset archive view and segments keep IMAP backup markers", () => {
+  const base = Date.UTC(2026, 11, 25, 10, 0, 0);
+  const archive: OnsetArchive = {
+    schema: ONSET_ARCHIVE_SCHEMA,
+    updatedAt: new Date(base + 30 * MINUTE_MS).toISOString(),
+    retainedDays: 32,
+    records: [
+      makeArchiveRecord(base, { imap: true }),
+      makeArchiveRecord(base + 15 * MINUTE_MS, { imap: true }),
+      makeArchiveRecord(base + 30 * MINUTE_MS),
+    ],
+  };
+  const view = chartViewFromArchive(archive, { days: 1, endMs: base + 60 * MINUTE_MS });
+  assert.deepEqual(view.points.map((point) => point.imapBackup), [true, true, false]);
+  assert.equal(view.sourceSegments.length, 2);
+  assert.equal(view.sourceSegments[0].imapBackup, true);
+  assert.equal(view.sourceSegments[1].imapBackup, false);
 });
 
 test("archive append deduplicates, replaces non-ok with ok, prunes old records and caps size", () => {
@@ -456,6 +507,7 @@ test("chart views, gaps, source changes and daily summaries stay truthful", () =
   assert.equal(sourceSwitchCount(view.points), 1);
   assert.equal(view.sourceSegments.length, 2);
   assert.equal(view.sourceSegments[0].source, "SOLAR1");
+  assert.equal(view.sourceSegments[0].imapBackup, false);
   assert.equal(view.sourceSegments[1].source, "ACE");
   assert.match(gapReasonText(view.points[2]), /Datenalter 22 min/);
 

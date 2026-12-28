@@ -51,6 +51,10 @@ export interface ActivitySeriesPoint {
   values: ActivityArchiveValueTuple;
   quality: ActivitySeriesPointQuality | null;
   source: string | null;
+  /** True when IMAP supplied input values at this issue time (backup). */
+  imapBackup: boolean;
+  /** True when ACE supplied input values at this issue time (last backup). */
+  aceBackup: boolean;
   dataAgeMinutes: number | null;
 }
 
@@ -58,6 +62,8 @@ export interface ActivitySourceSegment {
   fromMs: number;
   toMs: number;
   source: string;
+  imapBackup: boolean;
+  aceBackup: boolean;
 }
 
 export interface ActivityChartView {
@@ -93,6 +99,8 @@ export function pointFromActivityArchiveRecord(record: ActivityArchiveRecord): A
     values,
     quality: qualityFromTuple(record.q),
     source: record.src,
+    imapBackup: record.imap === true,
+    aceBackup: record.ace === true,
     dataAgeMinutes: record.age,
   };
 }
@@ -115,13 +123,24 @@ function buildSourceSegments(points: readonly ActivitySeriesPoint[]): ActivitySo
       current = null;
       continue;
     }
-    if (current && current.source === source) {
+    if (
+      current &&
+      current.source === source &&
+      current.imapBackup === point.imapBackup &&
+      current.aceBackup === point.aceBackup
+    ) {
       current.toMs = point.t;
       continue;
     }
     const next = points[i + 1];
     const endMs = next ? next.t : point.t + ACTIVITY_HISTORY_STEP_MINUTES * 60_000;
-    current = { fromMs: point.t, toMs: endMs, source };
+    current = {
+      fromMs: point.t,
+      toMs: endMs,
+      source,
+      imapBackup: point.imapBackup,
+      aceBackup: point.aceBackup,
+    };
     segments.push(current);
   }
   return segments;
@@ -258,7 +277,13 @@ export interface ActivityLatestValue {
 export function latestActivityValues(
   view: ActivityChartView,
   series: readonly ActivityHistorySeries[],
-): { t: number; values: ActivityLatestValue[]; source: string | null } | null {
+): {
+  t: number;
+  values: ActivityLatestValue[];
+  source: string | null;
+  imapBackup: boolean;
+  aceBackup: boolean;
+} | null {
   for (let i = view.points.length - 1; i >= 0; i--) {
     const point = view.points[i];
     if (point.state !== "ok") continue;
@@ -268,7 +293,13 @@ export function latestActivityValues(
       value: activitySeriesValue(point, item),
     }));
     if (values.some((entry) => entry.value !== null)) {
-      return { t: point.t, values, source: point.source };
+      return {
+        t: point.t,
+        values,
+        source: point.source,
+        imapBackup: point.imapBackup,
+        aceBackup: point.aceBackup,
+      };
     }
   }
   return null;

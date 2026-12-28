@@ -37,6 +37,11 @@ import {
 import activityVerificationRaw from "../../public/data/activity-verification.json";
 import { activityVerificationWatch } from "@/lib/substorm-activity-watch";
 import { normalizeActivityHash } from "@/lib/activity-navigation";
+import {
+  hasBackupMarker,
+  sourceBackupLabel,
+  sourceBackupSummary,
+} from "@/lib/archive-source-label";
 
 function fmtNt(value: number | null | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "–";
@@ -389,11 +394,25 @@ export default function ActivityHistoryCard({ nowMs }: ActivityHistoryCardProps)
               ? ` Höchstwert ${fmtNt(highlight.max.value)} nT (${maxSeriesLabel}) um ${fmtUtc(highlight.max.t)}.`
               : ""}
           </p>
+          <p className="muted activity-history-source" data-activity-history-source>
+            Quellen im Zeitraum: {sourceBackupSummary(view.points)}.
+          </p>
+          {hasBackupMarker(view.points, "imap") || hasBackupMarker(view.points, "ace") ? (
+            <p className="muted activity-history-backup-note" data-activity-history-backup-note>
+              Backup-Kennzeichnung:{" "}
+              {hasBackupMarker(view.points, "imap")
+                ? "IMAP-Backup füllt fehlende SOLAR-1-Werte (orange im Quellenband)"
+                : "ACE-Backup als letzter Rückfall (rot im Quellenband)"}
+              .
+            </p>
+          ) : null}
 
           {days === 1 && latest ? (
             <p className="muted activity-history-latest" data-activity-history-latest>
               Letzte gültige Ausgabe {fmtUtc(latest.t)}
-              {latest.source ? ` (${latest.source})` : ""}:{" "}
+              {latest.source
+                ? ` (${sourceBackupLabel(latest.source, latest.imapBackup, latest.aceBackup)})`
+                : ""}:{" "}
               {latest.values
                 .map((entry) => `${entry.label} ${fmtNt(entry.value)} nT`)
                 .join(" · ")}
@@ -431,7 +450,9 @@ export default function ActivityHistoryCard({ nowMs }: ActivityHistoryCardProps)
                               : "–"}
                           </td>
                         ))}
-                        <td>{point.source ?? "–"}</td>
+                        <td>
+                          {sourceBackupLabel(point.source, point.imapBackup, point.aceBackup)}
+                        </td>
                         <td
                           title={point.state !== "ok" ? activityGapReasonText(point) : undefined}
                         >

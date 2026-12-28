@@ -11,6 +11,7 @@ import {
   ONSET_HORIZONS,
   type OnsetHorizon,
 } from "@/lib/substorm-onset-features";
+import { sourceBackupLabel } from "@/lib/archive-source-label";
 import {
   ONSET_HORIZON_COLORS,
   gapReasonText,
@@ -413,29 +414,46 @@ export default function OnsetHistoryChart({
             );
           })}
 
-          {/* Source band (only when archive contains more than one source segment) */}
-          {view.mode === "archive" && view.sourceSegments.length > 1
+          {/* Source band (multiple sources or any backup marker) */}
+          {view.mode === "archive" &&
+          (view.sourceSegments.length > 1 ||
+            view.points.some((point) => point.imapBackup || point.aceBackup))
             ? view.sourceSegments.map((segment, index) => {
                 const x0 = x(Math.max(tMin, segment.fromMs));
                 const x1 = x(Math.min(tMax, segment.toMs));
                 const width = Math.max(2, x1 - x0);
+                const backupKind = segment.imapBackup
+                  ? "IMAP"
+                  : segment.aceBackup
+                    ? "ACE"
+                    : null;
                 return (
                   <rect
-                    key={`src-${index}-${segment.source}`}
+                    key={`src-${index}-${segment.source}-${backupKind ?? "base"}`}
                     x={x0}
                     y={MT}
                     width={width}
                     height={narrow ? 4 : 3}
                     rx={1}
                     fill={
-                      segment.source === "SOLAR1"
-                        ? "var(--accent)"
-                        : segment.source === "ACE"
-                          ? "var(--violet)"
-                          : "var(--muted)"
+                      backupKind
+                        ? backupKind === "IMAP"
+                          ? "var(--warn)"
+                          : "var(--bad)"
+                        : segment.source === "SOLAR1"
+                          ? "var(--accent)"
+                          : segment.source === "ACE"
+                            ? "var(--violet)"
+                            : "var(--muted)"
                     }
-                    opacity={0.75}
+                    opacity={0.85}
+                    aria-label={sourceBackupLabel(
+                      segment.source,
+                      segment.imapBackup,
+                      segment.aceBackup,
+                    )}
                     data-onset-source-band={segment.source}
+                    data-onset-source-band-backup={backupKind ?? undefined}
                   />
                 );
               })
@@ -648,7 +666,9 @@ export default function OnsetHistoryChart({
             </div>
             <div className="onset-tooltip-meta">
               {view.mode === "archive" ? "Archivierte Ausgabe" : "Rückblick (neu berechnet)"}
-              {selectedPoint.source ? ` · ${selectedPoint.source}` : ""}
+              {selectedPoint.source
+                ? ` · ${sourceBackupLabel(selectedPoint.source, selectedPoint.imapBackup, selectedPoint.aceBackup)}`
+                : ""}
               {selectedPoint.dataAgeMinutes !== null
                 ? ` · Datenalter ${selectedPoint.dataAgeMinutes} min`
                 : ""}

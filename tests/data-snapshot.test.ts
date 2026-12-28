@@ -25,7 +25,7 @@ test("data-snapshot.json matches every core and PWA data file and the locked con
   assert.deepEqual(verifyDataSnapshot(ROOT), []);
   const snapshot = parseSnapshotFile(read(DATA_SNAPSHOT_FILE), DATA_SNAPSHOT_FILE);
   assert.equal(snapshot.schema, "aurora-data-release/1");
-  assert.equal(snapshot.dataRelease, "data-2026.12.29");
+  assert.equal(snapshot.dataRelease, "data-2026.12.30");
   assert.match(snapshot.dataCommit, /^[0-9a-f]{40}$/);
   assert.ok(Number.isFinite(Date.parse(snapshot.createdAt)));
   assert.deepEqual(snapshot.testWindow, {

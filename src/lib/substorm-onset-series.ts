@@ -57,6 +57,10 @@ export interface OnsetSeriesPoint {
   probabilities: Record<OnsetModelName, Record<OnsetHorizon, number | null>>;
   quality: OnsetSeriesQuality | null;
   source: string | null;
+  /** True when IMAP supplied input values at this issue time (backup). */
+  imapBackup: boolean;
+  /** True when ACE supplied input values at this issue time (last backup). */
+  aceBackup: boolean;
   dataAgeMinutes: number | null;
 }
 
@@ -64,6 +68,8 @@ export interface OnsetSourceSegment {
   fromMs: number;
   toMs: number;
   source: string;
+  imapBackup: boolean;
+  aceBackup: boolean;
 }
 
 export interface OnsetChartView {
@@ -123,26 +129,45 @@ function pointFromArchiveRecord(record: OnsetArchiveRecord): OnsetSeriesPoint {
         }
       : null,
     source: record.src,
+    imapBackup: record.imap === true,
+    aceBackup: record.ace === true,
     dataAgeMinutes: record.age,
   };
 }
 
-/** Build source segments over the time range actually covered by points with a source. */
+/** Build source segments, splitting on source or backup marker changes. */
 export function buildSourceSegments(points: readonly OnsetSeriesPoint[]): OnsetSourceSegment[] {
   const segments: OnsetSourceSegment[] = [];
   let lastSource: string | null = null;
   for (const point of points) {
     if (!point.source) continue;
     if (segments.length === 0) {
-      segments.push({ fromMs: point.t, toMs: point.t, source: point.source });
+      segments.push({
+        fromMs: point.t,
+        toMs: point.t,
+        source: point.source,
+        imapBackup: point.imapBackup,
+        aceBackup: point.aceBackup,
+      });
       lastSource = point.source;
       continue;
     }
     const current = segments[segments.length - 1];
-    if (point.source === current.source || point.source === lastSource) {
+    if (
+      point.source === current.source &&
+      point.source === lastSource &&
+      point.imapBackup === current.imapBackup &&
+      point.aceBackup === current.aceBackup
+    ) {
       current.toMs = point.t;
     } else {
-      segments.push({ fromMs: point.t, toMs: point.t, source: point.source });
+      segments.push({
+        fromMs: point.t,
+        toMs: point.t,
+        source: point.source,
+        imapBackup: point.imapBackup,
+        aceBackup: point.aceBackup,
+      });
     }
     lastSource = point.source;
   }
@@ -194,6 +219,8 @@ export function chartViewFromHistory(
           }
         : null,
       source: options.source,
+      imapBackup: false,
+      aceBackup: false,
       dataAgeMinutes: null,
     });
   }

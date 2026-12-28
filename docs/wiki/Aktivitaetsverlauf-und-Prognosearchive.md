@@ -23,6 +23,8 @@ aktualisieren können.
 - Die Ampelstufen 200 / 300 / 500 nT gelten nur für das H=60-Mittel.
 - Lücken bleiben als Lücken sichtbar; bei mehreren Tagen gibt es eine
   Tageszusammenfassung.
+- IMAP-Backup ist je Ausgabe gekennzeichnet (`imap` im Archiv): Quellenzeile, Tabelle,
+  Tooltip und oranger Quellenband; ACE als letzter Rückfall erscheint rot.
 - Die Archivkachel rechnet nichts nach. Sie lädt das öffentliche Archiv vom Branch
   `activity-log` sowie die tägliche Prüfdatei aus dem Daten-Repo; bei Ausfall nutzt sie den
   eingebauten Stand.
@@ -35,9 +37,11 @@ aktualisieren können.
 ## Onset-Archiv (v5)
 
 - Branch `onset-log`, Datei `onset_history.json`, ca. 32 Tage Aufbewahrung.
-- Enthält nur abgeleitete SWPC-Modellwerte: Status, Quelle, Datenalter, Qualitätsgates,
-  sechs Wahrscheinlichkeiten und fünf kompakte Eingabewerte. Keine SuperMAG-Daten, keine
-  SWPC-Rohdaten; SuperMAG wird zur Laufzeit nie abgefragt.
+- Enthält nur abgeleitete SWPC-Modellwerte: Status, Quelle, optionale Backup-Kennzeichen
+  (`imap`/`ace`), Datenalter, Qualitätsgates, sechs Wahrscheinlichkeiten und fünf kompakte
+  Eingabewerte. Keine SuperMAG-Daten, keine SWPC-Rohdaten; SuperMAG wird zur Laufzeit nie abgefragt.
+- Im Verlauf sind IMAP-Backup-Ausgaben in der Quellenzeile, der Wertetabelle, im Tooltip und
+  als oranger Quellenband gekennzeichnet; ACE-Backup erscheint rot.
 - Die App liest das Archiv standardmäßig über GitHub Raw:
   `https://raw.githubusercontent.com/kai1973i/substorm-aurora-data/onset-log/onset_history.json`.
 - Tägliche Auswertung gegen AL-Onsets aus OMNI 1-min; Prüfdatei

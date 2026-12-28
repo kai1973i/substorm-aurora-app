@@ -20,6 +20,11 @@ import type {
 } from "@/lib/substorm-onset-history";
 import type { OnsetArchiveState } from "@/lib/substorm-onset-archive";
 import {
+  hasBackupMarker,
+  sourceBackupLabel,
+  sourceBackupSummary,
+} from "@/lib/archive-source-label";
+import {
   ONSET_ARCHIVE_WINDOWS,
   ONSET_HORIZON_COLORS,
   ONSET_RECONSTRUCTED_HOURS,
@@ -118,18 +123,16 @@ function gapBreakdown(gaps: OnsetGapSummary): string {
 }
 
 function sourceLine(view: OnsetChartView): string {
-  const segments = view.sourceSegments;
-  if (segments.length === 0) return "Quelle: –";
-  if (segments.length === 1) return `Quelle: ${segments[0].source}`;
+  const points = view.points.filter((point) => point.source !== null);
+  if (points.length === 0) return "Quelle: –";
+  const labels = Array.from(
+    new Set(points.map((point) => sourceBackupLabel(point.source, point.imapBackup, point.aceBackup))),
+  );
+  if (labels.length === 1) return `Quelle: ${labels[0]}`;
   const switches = sourceSwitchCount(view.points);
-  if (segments.length <= 2) {
-    const parts = segments.map(
-      (segment) => `${segment.source} ${fmtUtc(segment.fromMs)}–${fmtUtc(segment.toMs)}`,
-    );
-    return `Quellen: ${parts.join(" · ")} · ${switches} Wechsel`;
-  }
-  const unique = Array.from(new Set(segments.map((segment) => segment.source)));
-  return `Quellen: ${unique.join(", ")} · ${switches} Wechsel`;
+  return `Quellen: ${sourceBackupSummary(points)}${
+    switches > 0 ? ` · ${switches} Wechsel` : ""
+  }`;
 }
 
 function VerificationStatusNote({ verification }: { verification: OnsetVerification | null }) {
@@ -196,10 +199,22 @@ export default function OnsetHistoryCard({
       reconstructed
         ? chartViewFromHistory(reconstructed, {
             hours: reconHours,
-            source: live.data?.source ?? null,
+            source: live.data?.source
+              ? sourceBackupLabel(
+                  live.data.source,
+                  live.data.imapBackupUsed,
+                  live.data.aceBackupUsed,
+                )
+              : null,
           })
         : null,
-    [reconstructed, reconHours, live.data?.source],
+    [
+      reconstructed,
+      reconHours,
+      live.data?.source,
+      live.data?.imapBackupUsed,
+      live.data?.aceBackupUsed,
+    ],
   );
   const activeView = effectiveSource === "archive" ? archiveView : reconView;
 
@@ -592,6 +607,16 @@ export default function OnsetHistoryCard({
                 : ""}
               {onsetsInViewCount > 0 ? ` · AL-Onsets im Zeitraum: ${onsetsInViewCount}` : ""}
             </p>
+            {hasBackupMarker(activeView.points, "imap") ||
+            hasBackupMarker(activeView.points, "ace") ? (
+              <p className="muted onset-history-backup-note" data-onset-history-backup-note>
+                Backup-Kennzeichnung:{" "}
+                {hasBackupMarker(activeView.points, "imap")
+                  ? "IMAP-Backup füllt fehlende SOLAR-1-Werte (orange im Quellenband)"
+                  : "ACE-Backup als letzter Rückfall (rot im Quellenband)"}
+                .
+              </p>
+            ) : null}
             <p className="muted onset-history-meta">
               {sourceLine(activeView)} ·{" "}
               {activeView.mode === "archive"
@@ -641,6 +666,7 @@ export default function OnsetHistoryCard({
                       <tr>
                         <th scope="col">Zeit (UTC)</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Quelle</th>
                         {tableSeries.map(({ model, horizon }) => (
                           <th scope="col" className="num" key={`${model}-${horizon}`}>
                             {ONSET_MODEL_LABELS[model]} {horizon} min
@@ -653,6 +679,9 @@ export default function OnsetHistoryCard({
                         <tr key={`${point.t}-${index}`}>
                           <td>{fmtUtc(point.t)}</td>
                           <td>{shortGapLabel(point.state)}</td>
+                          <td>
+                            {sourceBackupLabel(point.source, point.imapBackup, point.aceBackup)}
+                          </td>
                           {tableSeries.map(({ model, horizon }) => (
                             <td className="num" key={`${model}-${horizon}`}>
                               {point.probabilities[model][horizon] !== null

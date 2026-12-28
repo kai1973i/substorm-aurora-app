@@ -7,7 +7,7 @@ Substurm-Onsets aus Solarwind-Daten und einer experimentellen Aktivitätsprognos
 
 **Kein operationeller Warndienst.** Die App ist eine Forschungs- und Demonstrationsanwendung.
 
-Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2026.12.29` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
+Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2026.12.30` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
 
 ## Starten
 
@@ -58,9 +58,9 @@ wertet das Archiv täglich gegen AL-Onsets aus OMNI 1-min aus. Die App liest das
 Archiv standardmäßig von
 `https://raw.githubusercontent.com/kai1973i/substorm-aurora-data/onset-log/onset_history.json`
 und die tägliche Auswertung `onset-verification.json` aus dem Daten-Repo (Laufzeitabruf mit Einbaustand als Rückfall). Das Archiv enthält nur
-abgeleitete SWPC-Modellwerte (Status, Quelle, Datenalter, Qualitätsgates, sechs
-Wahrscheinlichkeiten, fünf kompakte Eingabewerte) – keine SuperMAG-Daten und keine
-SWPC-Rohdaten; SuperMAG wird zur Laufzeit nie abgefragt. Für lokale Vorschauen lassen sich die
+abgeleitete SWPC-Modellwerte (Status, Quelle, optionale Backup-Kennzeichen `imap`/`ace`,
+Datenalter, Qualitätsgates, sechs Wahrscheinlichkeiten, fünf kompakte Eingabewerte) – keine
+SuperMAG-Daten und keine SWPC-Rohdaten; SuperMAG wird zur Laufzeit nie abgefragt. Für lokale Vorschauen lassen sich die
 URLs per `NEXT_PUBLIC_ONSET_ARCHIVE_URL` und `NEXT_PUBLIC_ONSET_VERIFICATION_URL` überschreiben.
 
 ## Was die App zeigt
@@ -195,7 +195,8 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      ausgegebenen Prognosen (24 h / 7 / 30 Tage), sonst den rückblickenden 24-h-Verlauf
      (6/12/24 h aus aktuellen SWPC-Rohdaten, gleiche Mindestgrenzen, Lücken bleiben leer, keine
      Interpolation). Sie bietet Horizont- und Modellfilter, Schwellenlinien, Quellenband,
-     AL-Onset-Marker, Antippen/Tastatur für Werte, Wertetabelle und zugeklappte Details zu
+     IMAP-Backup-Kennzeichnung (Quellenzeile, Tabelle und oranger Quellenband), AL-Onset-Marker,
+     Antippen/Tastatur für Werte, Wertetabelle und zugeklappte Details zu
      Abdeckung, Revisionen, Kalibrierbereich, Eingaben und AL-Prüfung. Das Archiv bleibt bei
      veralteten Live-Daten mit Warnhinweis sichtbar, der Rückblick dann nicht. Die Live-Ansicht
      aktualisiert automatisch alle 5 Minuten (Pause bei verstecktem Tab), mit Countdown und

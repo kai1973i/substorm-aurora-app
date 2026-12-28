@@ -56,6 +56,30 @@ test("activity archive builds, round-trips, deduplicates and prunes records", ()
   assert.deepEqual(built.v, [12.35, 15.68, 20.11, 24.22]);
   assert.equal(built.s, "ok");
 
+  const backupBuilt = buildActivityArchiveRecord(
+    { ...status, imapBackupUsed: true },
+    Date.parse("2026-10-31T20:56:00Z"),
+  );
+  assert.equal(backupBuilt.imap, true);
+  assert.equal(backupBuilt.ace, undefined);
+  const backupRoundTrip = parseActivityArchive(
+    serializeActivityArchive({
+      schema: ACTIVITY_ARCHIVE_SCHEMA,
+      updatedAt: backupBuilt.t,
+      retainedDays: 32,
+      records: [backupBuilt],
+    }),
+  );
+  assert.deepEqual(backupRoundTrip.records[0], backupBuilt);
+  assert.throws(
+    () =>
+      parseActivityArchive({
+        schema: ACTIVITY_ARCHIVE_SCHEMA,
+        records: [{ ...backupBuilt, imap: "ja" }],
+      }),
+    /IMAP-Backup-Kennzeichen/,
+  );
+
   const now = Date.parse("2026-10-31T21:00:00Z");
   let archive = emptyActivityArchive();
   const first = appendActivityArchive(archive, built, { nowMs: now, retainDays: 32 });

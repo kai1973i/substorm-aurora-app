@@ -18,6 +18,10 @@ import {
   type ActivityArchive,
   type ActivityArchiveRecord,
 } from "../src/lib/substorm-activity-archive.ts";
+import {
+  sourceBackupLabel,
+  sourceBackupSummary,
+} from "../src/lib/archive-source-label.ts";
 
 const NOW = Date.parse("2026-12-27T06:30:00Z");
 
@@ -25,11 +29,18 @@ function iso(minutesFromNow: number): string {
   return new Date(NOW + minutesFromNow * 60_000).toISOString();
 }
 
-function okRecord(minutesAgo: number, values: [number, number, number, number], source = "SOLAR1"): ActivityArchiveRecord {
+function okRecord(
+  minutesAgo: number,
+  values: [number, number, number, number],
+  source = "SOLAR1",
+  backup?: { imap?: boolean; ace?: boolean },
+): ActivityArchiveRecord {
   return {
     t: iso(-minutesAgo),
     s: "ok",
     src: source,
+    ...(backup?.imap ? { imap: true } : {}),
+    ...(backup?.ace ? { ace: true } : {}),
     age: 4,
     q: [0.82, 1, 1, 0],
     v: values,
@@ -106,6 +117,31 @@ test("source segments split when the SWPC source changes and skip missing source
   );
   assert.equal(view.sourceSegments[0].fromMs, Date.parse(iso(-90)));
   assert.equal(view.sourceSegments[0].toMs, Date.parse(iso(-75)));
+});
+
+test("activity archive keeps IMAP backup markers in points, segments and latest values", () => {
+  const archive = makeArchive([
+    okRecord(60, [10, 11, 12, 13], "SOLAR1", { imap: true }),
+    okRecord(45, [11, 12, 13, 14], "SOLAR1", { imap: true }),
+    okRecord(30, [12, 13, 14, 15], "SOLAR1"),
+    okRecord(15, [13, 14, 15, 16], "SOLAR1", { imap: true }),
+  ]);
+  const view = activityChartViewFromArchive(archive, { days: 1, endMs: NOW });
+  assert.deepEqual(view.points.map((point) => point.imapBackup), [true, true, false, true]);
+  assert.deepEqual(
+    view.sourceSegments.map((segment) => [segment.source, segment.imapBackup]),
+    [["SOLAR1", true], ["SOLAR1", false], ["SOLAR1", true]],
+  );
+  const both = visibleActivitySeries([30, 60], "both");
+  const latest = latestActivityValues(view, both);
+  assert.equal(latest?.imapBackup, true);
+  assert.equal(sourceBackupLabel(latest?.source, latest?.imapBackup, latest?.aceBackup), "SOLAR1 + IMAP-Backup");
+  assert.equal(sourceBackupLabel("IMAP", true, false), "IMAP");
+  assert.equal(sourceBackupLabel("SOLAR1", true, true), "SOLAR1 + IMAP-Backup + ACE-Backup");
+  assert.equal(
+    sourceBackupSummary(view.points),
+    "SOLAR1 + IMAP-Backup (3 Ausgaben) · SOLAR1",
+  );
 });
 
 test("series filter respects horizons and variant", () => {
