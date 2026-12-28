@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.0.0",
+    "date": "2026-12-28",
+    "build": "61f2ec5",
+    "changes": [
+      "Phase 2: PWA-Repo mit Datenstand data-2026.12.28 aufbauen."
+    ],
+    "notes": [
+      {
+        "text": "Phase 2: PWA-Repo mit Datenstand data-2026.12.28 aufbauen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "7.0.0",
     "date": "2026-12-28",
     "build": "13e2c5c",
