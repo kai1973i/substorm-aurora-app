@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.3.1",
+    "date": "2026-12-28",
+    "build": "25f9aa5",
+    "changes": [
+      "DOI-Link, Baumzahl, Zahlenformate und Texte korrigieren."
+    ],
+    "notes": [
+      {
+        "text": "DOI-Link, Baumzahl, Zahlenformate und Texte korrigieren.",
+        "category": "behoben"
+      }
+    ]
+  },
+  {
     "version": "8.3.0",
     "date": "2026-12-28",
     "build": "ab72560",
@@ -266,21 +280,6 @@
         "text": "Beispiele um direkten Link zum Aktivitätsverlauf ergänzen.",
         "category": "verbessert",
         "link": "?tab=live&sub=daten#aktivitaetsverlauf"
-      }
-    ]
-  },
-  {
-    "version": "4.1.0",
-    "date": "2026-12-27",
-    "build": "fbcb135",
-    "changes": [
-      "Datenschutzerklärung nachziehen und Aktivitätshinweise an sichtbaren Tab binden."
-    ],
-    "notes": [
-      {
-        "text": "Datenschutzerklärung nachziehen und Aktivitätshinweise an sichtbaren Tab binden.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
       }
     ]
   }
