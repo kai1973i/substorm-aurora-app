@@ -507,9 +507,10 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   und ≥ 50 % gültige IMF- und Plasma-Minuten. Datenalter: Liegt die jüngste aktive
   SWPC-Beobachtung mehr als 15 Minuten vor der Prüfzeit (`nowMs`, Standard `Date.now()`),
   lautet der Status `stale` und es werden keine Wahrscheinlichkeiten ausgegeben (gleiche
-  Grenze wie `max_data_age_minutes = 15` im Python-Live-Pfad). Die Quellenwahl vergleicht die
-  jüngste nutzbare aktive Beobachtung: Ist SOLAR-1 mehr als 15 Minuten älter als ACE (oder
-  fehlen nutzbare SOLAR-1-Werte), wird ACE als Backup gewählt; die Quellen werden nie gemischt.
+  Grenze wie `max_data_age_minutes = 15` im Python-Live-Pfad). Die Quellenwahl nutzt SOLAR-1
+  primär; IMAP-Backup füllt fehlende SOLAR-1-Minuten kenntlich, ACE ist letzter Rückfall. Je
+  Minute genau eine Quelle; ist SOLAR-1 mehr als 15 Minuten älter als der frischeste Backup,
+  wird der Backup aktuell.
 - `src/lib/substorm-onset-holdout.ts`: liest die v5-Kalibrierfenster-Kennzahlen aus
   `public/data/onset-holdout.json` (aggregierte Werte, ohne Rohdaten; Dateiname historisch)
   und liefert Einträge sowie Min/Max-Werte für die Kurzzeile der Kachel.
@@ -1087,8 +1088,8 @@ aufgerufen.
   operativer Betriebspunkt. Trainiert wurde auf SuperMAG-Onsetlisten nach Newell & Gjerloev (2011) bis
   2024-12-31, mit Validierung 2025 und Kalibrierfenster 2025-11 bis 2026-10; das Testfenster
   2026-11 bis 2027-10 ist gesperrt und wurde nicht ausgewertet. Unter 50 % Rohabdeckung im 120-Minuten-Fenster oder unter 50 % gültigen
-  IMF-/Plasma-Minuten erscheint keine Zahl; fehlen aktive SOLAR-1-/ACE-Zeilen, bleibt sie ohne
-  Aussage (DSCOVR/IMAP nie, Quellen nie gemischt). Die Verschiebung L1 → Erde ist ein flaches
+  IMF-/Plasma-Minuten erscheint keine Zahl; fehlen nutzbare SOLAR-1-/IMAP-/ACE-Zeilen, bleibt sie ohne
+  Aussage (DSCOVR nie, je Minute genau eine Quelle). Die Verschiebung L1 → Erde ist ein flaches
   Ballistikmodell (1,41 Mio. km, 150–2200 km/s, Lag ≤ 180 min) und keine OMNI-Korrektur;
   mehrere Zeilen pro Erde-Minute werden gemittelt. Die Gewichte wurden mit SuperMAG-Labels
   trainiert; die SuperMAG-Nutzungsregeln sind zu beachten (siehe
