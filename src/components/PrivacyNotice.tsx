@@ -470,10 +470,10 @@ export default function PrivacyNotice() {
         <p className="muted">
           Die übrigen in „Quellen“ genannten Institutionen (z. B. NASA OMNI, GFZ, WDC Kyoto,
           SuperMAG, UK Polar Data Centre) werden beim Öffnen der App nicht kontaktiert. Ihre
-          Daten stammen aus vorab gespeicherten Dateien oder aus den geplanten GitHub-Actions-
-          Läufen, die nur öffentliche Messdaten und Modellwerte verarbeiten. Externe Links (z. B.
-          DOI, GeoNames, Behörden) öffnen eine andere Seite erst nach Ihrem Klick; dort gelten
-          die Datenschutzbestimmungen des jeweiligen Anbieters.
+          Daten stammen aus vorab gespeicherten Dateien oder aus den geplanten
+          GitHub-Actions-Läufen, die nur öffentliche Messdaten und Modellwerte verarbeiten.
+          Externe Links (z. B. DOI, GeoNames, Behörden) öffnen eine andere Seite erst nach Ihrem
+          Klick; dort gelten die Datenschutzbestimmungen des jeweiligen Anbieters.
         </p>
       </div>
 

@@ -232,8 +232,8 @@ export default function StormsPage() {
             (1,5·10⁹ m − 10 R_E)/v und zu 5-min-Mitteln gemittelt. Das ersetzt keine OMNI-Daten:
             Die Zeitverschiebung ist genähert, die Daten sind vorläufig. AL und Dst stammen vom
             WDC Kyoto (vorläufig), Kp von GFZ Potsdam (CC BY 4.0). Die Stürme liegen außerhalb des
-            Trainingszeitraums und der Testjahre; die Zahlen sind eine Gegenprobe, keine neue
-            Validierung.
+            Trainingszeitraums; 2023–2024 fallen in den Testzeitraum 2022–2024, 2025–2026 liegen
+            danach. Die Zahlen sind eine Gegenprobe, keine neue Validierung.
           </li>
         </ul>
         <p className="muted">

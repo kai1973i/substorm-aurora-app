@@ -2284,9 +2284,9 @@ export default function Home() {
             </li>
             <li>
               Historie: NASA CDAWeb HAPI, OMNI_HRO_1MIN (AL_INDEX, 2001–2018) und OMNI_HRO_5MIN
-              (By, Bz, Geschwindigkeit, Vx, Dichte, T, AL) für Training (2001–2018), GEM-
-              Reproduktion und Oval-Abgleich (2000–2002). 2019–2024 für Training und Test: ACE-
-              1-min-Echtzeitdaten (auf Erde verschoben, 5-min-Mittel) und WDC Kyoto min_ae/AL,
+              (By, Bz, Geschwindigkeit, Vx, Dichte, T, AL) für Training (2001–2018),
+              GEM-Reproduktion und Oval-Abgleich (2000–2002). 2019–2024 für Training und Test:
+              ACE-1-min-Echtzeitdaten (auf Erde verschoben, 5-min-Mittel) und WDC Kyoto min_ae/AL,
               weil CDAWeb nicht erreichbar war. OMNI-Daten sind zeitlich auf die Magnetopause
               verschoben. SML-Onset-Listen von SuperMAG (2001–2024).
             </li>
@@ -2320,8 +2320,8 @@ export default function Home() {
               alle 15 Minuten und vergleicht sie täglich mit AL-Onsets aus OMNI.
             </li>
             <li>
-              Gegenprobe G1–G5-Stürme (Seiten /sturm und /sturm/&lt;Datum&gt;): ACE-1-min-
-              Echtzeitdaten (MAG, SWEPAM) aus dem NOAA-SWPC-Archiv über NASA Solarsoft, mit
+              Gegenprobe G1–G5-Stürme (Seiten /sturm und /sturm/&lt;Datum&gt;):
+              ACE-1-min-Echtzeitdaten (MAG, SWEPAM) aus dem NOAA-SWPC-Archiv über NASA Solarsoft, mit
               (1,5·10⁹ m − 10 R_E)/v auf Erde verschoben und zu 5-min-Mitteln gemittelt;
               1-min-AL und Stunden-Dst vom WDC for Geomagnetism, Kyoto (vorläufig); Kp von GFZ
               Potsdam (CC BY 4.0). Die Modelle wurden für diese Stürme nicht verändert.
@@ -2401,8 +2401,8 @@ export default function Home() {
             </li>
             <li>
               <strong>Onset-Kachel (v5, eingefroren): keine operationelle Warnung.</strong> Die
-              Wahrscheinlichkeiten für 15/30/60 min stammen aus eingefrorenen LightGBM-/XGBoost-
-              Modellen (99 Features, 1-Minuten-Raster, 360-min-Kontext), die mit der
+              Wahrscheinlichkeiten für 15/30/60 min stammen aus eingefrorenen
+              LightGBM-/XGBoost-Modellen (99 Features, 1-Minuten-Raster, 360-min-Kontext), die mit der
               SuperMAG-Onsetliste nach Newell &amp; Gjerloev (2011) trainiert wurden. Kalibrierung
               und Schwellen wurden ausschließlich im Kalibrierfenster 2025-11-01 bis 2026-10-31
               bestimmt; die dort gemessenen Kennzahlen (TSS, HSS, PR-AUC, Brier, ECE,
@@ -2497,8 +2497,9 @@ export default function Home() {
               enthalten. WINDMI arbeitet bei G2 und G3 am besten (Median-ARV 0,83 und 0,82), bei
               G1 schwächer (0,98, nur 52 % mit ARV ≤ 1) und bei G4/G5 unzuverlässig (ARV je Sturm
               0,56 bis 5,28; Mai 2024 −6089 statt −3338 nT). Das Wahrscheinlichkeitsmodell hat bei
-              G1 bis G4 einen Median-AUC von 0,72 bis 0,77, warnt aber je nach Stufe 3 bis 56 h
-              lang. Die Stürme 2023–2024 liegen im Testzeitraum 2022–2024, die von 2025–2026
+              G1 bis G4 einen Median-AUC von 0,72 bis 0,77, warnt aber je nach Stufe im Median 3,3
+              bis 14,7 h lang (G5 52,7 h); der längste Einzelsturm dauerte 55,9 h. Die Stürme
+              2023–2024 liegen im Testzeitraum 2022–2024, die von 2025–2026
               danach; die Kennzahlen sind eine Gegenprobe, keine unabhängige Validierung.
             </li>
             <li>

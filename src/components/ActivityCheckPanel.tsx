@@ -110,13 +110,13 @@ function fmt(value: number | null | undefined, digits = 1): string {
   });
 }
 
-function pct(value: number | null | undefined, digits = 1): string {
+function pct(value: number | null | undefined, digits = 1, signed = true): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "–";
   const text = (value * 100).toLocaleString("de-DE", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  return `${value > 0 ? "+" : ""}${text} %`;
+  return `${signed && value > 0 ? "+" : ""}${text} %`;
 }
 
 function day(iso: string): string {
@@ -354,8 +354,8 @@ export default function ActivityCheckPanel() {
       <p className="muted">
         Entwicklungszeitraum {day(live.period_utc[0])} bis {day(live.period_utc[1])} (Testfenster
         nicht enthalten), {live.rows_evaluated.toLocaleString("de-DE")} ausgewertete Zeilen.
-        Gates bestanden: {pct(live.coverage_gate_pass_fraction, 2)}; mittlere Rohabdeckung 120 min{" "}
-        {pct(live.raw_coverage_120_mean)}; Median-Feature-Korrelation live vs. OMNI{" "}
+        Gates bestanden: {pct(live.coverage_gate_pass_fraction, 2, false)}; mittlere Rohabdeckung 120 min{" "}
+        {pct(live.raw_coverage_120_mean, 1, false)}; Median-Feature-Korrelation live vs. OMNI{" "}
         {fmt(live.feature_corr_median, 3)}. Die Gates sind auf Live-Daten die gleichen wie im
         Betrieb; ein niedriger Median zeigt die bekannte Verteilungsverschiebung der
         Füll-/Abdeckungsmerkmale.

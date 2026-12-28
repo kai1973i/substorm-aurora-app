@@ -441,14 +441,12 @@ export default function ValidationTab({
           </table>
         </div>
         <p className="muted" style={{ marginTop: 8 }}>
-          Das neue Modell hat auf den Testjahren {modelVal.split.test[0]}–{" "}
-          {modelVal.split.test[modelVal.split.test.length - 1]} eine leicht höhere
+          Das neue Modell hat auf den Testjahren {modelVal.split.test[0]}–{modelVal.split.test[modelVal.split.test.length - 1]} eine leicht höhere
           Rangordnungsgüte und erkennt bei Schwelle 0,5{" "}
           {alEvents && prevAlEvents
             ? ` mehr Onsets (${pct(alEvents.hitRate)} gegen ${pct(prevAlEvents.hitRate)})`
             : " mehr Onsets"}
-          , mit etwas mehr Fehlalarm-Episoden pro Tag ({" "}
-          {alEvents ? fmt(alEvents.falseAlertEpisodesPerDay, 2) : "–"} gegen{" "}
+          , mit etwas mehr Fehlalarm-Episoden pro Tag ({alEvents ? fmt(alEvents.falseAlertEpisodesPerDay, 2) : "–"} gegen{" "}
           {prevAlEvents ? fmt(prevAlEvents.falseAlertEpisodesPerDay, 2) : "–"}). Bei gleichem
           Alarmvolumen ist der Unterschied klein. Die Schwelle für gleiches Alarmvolumen wurde
           auf den Prüfjahren {modelVal.split.validation.join("–")} gewählt und dann unverändert
