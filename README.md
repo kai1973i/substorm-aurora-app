@@ -20,8 +20,8 @@ npm run build && npm run start
 Die App läuft auch als statische Seite auf GitHub Pages:
 https://kai1973i.github.io/substorm-aurora-app/
 
-Weitere Dokumentation und Hintergründe stehen im
-[GitHub-Wiki](https://github.com/kai1973i/substorm-aurora-app/wiki).
+Weitere Dokumentation und Hintergründe stehen in der
+[Dokumentation](docs/wiki/Home.md).
 
 ## GitHub Pages (CI/CD)
 
