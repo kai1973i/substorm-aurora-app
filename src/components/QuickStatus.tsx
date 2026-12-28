@@ -96,7 +96,9 @@ export default function QuickStatus({
     ? Math.max(0, Math.floor((nowMs - magMs) / 60_000))
     : null;
   const sourceLabel = live.source.id
-    ? `${live.source.name}${live.source.fallbackUsed ? " (Backup)" : ""}`
+    ? `${live.source.name}${live.source.fallbackUsed ? " (Backup)" : ""}${
+        live.source.imapBackupUsed && live.source.id !== "IMAP" ? " · IMAP-Backup" : ""
+      }`
     : live.source.name;
   const cloudState = cloudStateFromWeather(local);
   const sunAlt = local.valid && local.result ? local.result.sunAlt : null;
@@ -379,7 +381,7 @@ export default function QuickStatus({
       ) : null}
       <p className="quick-note">
         Nur ein Hinweis, kein Warndienst. Hauptmodell: 60-Minuten-Modell 3.0.0, Quelle{" "}
-        {sourceLabel} (SOLAR-1 primär, ACE nur als Backup, nie gemischt), Schwelle{" "}
+        {sourceLabel} (SOLAR-1 primär, IMAP-Backup gekennzeichnet, ACE als letzter Rückfall; je Bin genau eine Quelle), Schwelle{" "}
         {fmtNum(status.effectiveThreshold * 100, 0)} %. Tendenz = Vergleich mit dem Modellwert
         auf Daten von vor 60 Minuten. Wolken und Lücken: Open-Meteo. Oval-Lage: CGM-Näherung;
         unter 20° N und auf der Südhalbkugel Dipol-Fallback (Südhalbkugel ohne Oval-Aussage).

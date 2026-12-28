@@ -7,7 +7,7 @@ Server. Welche Daten übertragen werden, steht unter [Datenschutz-und-Speicherun
 
 | Quelle | Zweck | Wann geladen / aktualisiert |
 | --- | --- | --- |
-| NOAA SWPC (`services.swpc.noaa.gov`) | Solarwind am L1-Punkt (Bz, By, Bt, Geschwindigkeit, Dichte), 1-Minuten-Rohdaten für das v5-Onset-Modell, aktive SWPC-Quelle (SOLAR-1 primär, ACE als Backup) | Beim Öffnen der App und danach alle 5 Minuten, solange der Tab sichtbar ist; Pause bei verstecktem Tab |
+| NOAA SWPC (`services.swpc.noaa.gov`) | Solarwind am L1-Punkt (Bz, By, Bt, Geschwindigkeit, Dichte), 1-Minuten-Rohdaten für das v5-Onset-Modell, aktive SWPC-Quelle (SOLAR-1 primär, IMAP-Backup füllt Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall) | Beim Öffnen der App und danach alle 5 Minuten, solange der Tab sichtbar ist; Pause bei verstecktem Tab |
 | GitHub Pages (`kai1973i.github.io`) | App-Seite, Skripte, Modelle, Ortsliste und Beispieldaten | Beim Aufruf und bei Bedarf; Modelle erst beim Öffnen der jeweiligen Ansicht |
 | GitHub Raw (`raw.githubusercontent.com`) | Aktivitätsarchiv `activity_history.json` und Onset-Archiv `onset_history.json`; tägliche Prüfdateien `onset-verification.json`, `activity-verification.json` und `validation-live-operational.json` aus dem Daten-Repo `kai1973i/substorm-aurora-data` | Aktivitätsarchiv beim Öffnen von „Daten & Modelle“; Onset-Archiv erst beim Öffnen der v5-Details und danach bei jeder Aktualisierung, solange sie offen sind; Prüfdateien beim Öffnen der Prüfansicht und der v5-Details (bei Ausfall eingebauter Stand) |
 | FMI Open Data (`opendata.fmi.fi`) | 1-Minuten-X-Werte finnischer Magnetometerstationen | Im Tab „Live-Magnetometer“ beim Öffnen und danach alle 2 Minuten |

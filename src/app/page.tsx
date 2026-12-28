@@ -98,7 +98,15 @@ function fmtNum(x: number, digits = 1): string {
 
 function sourceText(source: LiveForecast["source"]): string {
   if (!source.id) return source.name;
-  return source.fallbackUsed ? `${source.name} (Backup)` : source.name;
+  const base = source.fallbackUsed ? `${source.name} (Backup)` : source.name;
+  const markers: string[] = [];
+  if (source.imapBackupUsed && source.id !== "IMAP") {
+    markers.push(`IMAP-Backup${source.imapBackupBins > 0 ? ` ${source.imapBackupBins}×5 min` : ""}`);
+  }
+  if (source.aceBackupUsed && source.id !== "ACE") {
+    markers.push(`ACE-Backup${source.aceBackupBins > 0 ? ` ${source.aceBackupBins}×5 min` : ""}`);
+  }
+  return markers.length > 0 ? `${base} · ${markers.join(" · ")}` : base;
 }
 
 function fmtLatLon(lat: number, lon: number): string {
@@ -1367,8 +1375,9 @@ export default function Home() {
                   <div>
                     <h2>Daten &amp; Modelle</h2>
                     <p className="muted">
-                      NOAA-SWPC-Echtzeitdaten der aktiven Quelle am L1-Punkt (SOLAR-1 primär, ACE
-                      als Backup; Quellen nie gemischt, DSCOVR/IMAP nie verwendet). Hauptmodell
+                      NOAA-SWPC-Echtzeitdaten am L1-Punkt (SOLAR-1 primär, IMAP-Backup füllt
+                      Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall;
+                      je 5-Minuten-Bin genau eine Quelle, DSCOVR nie verwendet). Hauptmodell
                       ist das 60-Minuten-Modell 3.0.0 (Fenster nach Ankunft des Sonnenwinds an der
                       Erde).
                       Das Polarlicht-Oval und die kompakte Aktivitätsampel stehen im Bereich
@@ -1830,9 +1839,11 @@ export default function Home() {
               t − 1.
             </li>
             <li>
-              Quellenpolitik: SOLAR-1 primär, ACE nur bei fehlender oder veralteter Primärquelle
-              als Backup, Quellen werden nie gemischt; DSCOVR und IMAP werden nie verwendet. Nur Zeilen mit <code>active: true</code> der
-              gewählten Quelle werden gelesen. <code>vx</code> ist <code>proton_vx_gse</code>;
+              Quellenpolitik: SOLAR-1 primär, IMAP-Backup füllt fehlende SOLAR-1-Minuten
+              (gekennzeichnet), ACE als letzter Rückfall; je Minute genau eine Quelle, DSCOVR nie
+              verwendet. SOLAR-1/ACE-Zeilen brauchen <code>active: true</code>; SWPC markiert
+              IMAP-Zeilen als inaktiv, vollständige IMAP-Messpaare werden als Backup genutzt.
+              <code>vx</code> ist <code>proton_vx_gse</code>;
               nur bei fehlendem Wert gilt <code>−speed</code>. Druck ={" "}
               <code>2e-6 · Dichte · speed²</code>.
             </li>
@@ -2038,7 +2049,7 @@ export default function Home() {
               Plasma-Minuten; sonst zeigt die Kachel „Keine Aussage – Eingaben unvollständig“ mit
               den Abdeckungswerten. Ist die jüngste aktive SWPC-Beobachtung älter als 15 Minuten
               (gegenüber Abruf-/Anzeigezeit), zeigt die Kachel „Keine Aussage – SWPC-Daten
-              veraltet“ und keine Wahrscheinlichkeit. Fehlt eine aktive SOLAR-1-/ACE-Quelle, bleibt
+              veraltet“ und keine Wahrscheinlichkeit. Fehlt eine nutzbare SOLAR-1-/IMAP-/ACE-Quelle, bleibt
               die Kachel ohne Aussage. Feature-Vertrag, Herkunft und Prüfsummen:{" "}
               <code>public/models/substorm-onset/README.md</code>.
             </li>
@@ -2081,7 +2092,7 @@ export default function Home() {
             </li>
             <li>
               Gleiche 99 kausalen Features, gleiche L1→Erde-Verschiebung, gleiche Quellenpolitik
-              (SOLAR-1 primär, ACE nur bei fehlender oder veralteter Primärquelle als Backup) und
+              (SOLAR-1 primär, IMAP-Backup gekennzeichnet, ACE als letzter Rückfall) und
               gleiche Qualitätsgates wie die v5-Onset-Kachel:
               Ausgabezeit = jüngste aktive Beobachtungsminute + 1 min (Erdzeit), keine Aussage bei
               Datenalter über 15 Minuten oder weniger als 50 % Abdeckung/gültigen Minuten.
@@ -2231,11 +2242,11 @@ export default function Home() {
           <h3>Daten</h3>
           <ul className="tight">
             <li>
-              Echtzeit: NOAA SWPC Real-Time Solar Wind (RTSW, 1-Minuten-Werte von SOLAR-1 und
-              ACE am L1-Punkt), Felder Bz GSM, By GSM, Geschwindigkeit, Protonendichte. Das
-              Hauptmodell 3.0.0 nutzt nur aktive Zeilen einer einzigen Quelle: SOLAR-1 primär,
-              ACE nur als Backup bei fehlender oder mehr als 15 Minuten älterer Primärquelle;
-              Quellen werden nie gemischt; DSCOVR, IMAP und unbekannte Quellen werden verworfen.
+              Echtzeit: NOAA SWPC Real-Time Solar Wind (RTSW, 1-Minuten-Werte von SOLAR-1,
+              IMAP und ACE am L1-Punkt), Felder Bz GSM, By GSM, Geschwindigkeit, Protonendichte.
+              Das Hauptmodell 3.0.0 nutzt je 5-Minuten-Bin genau eine Quelle: SOLAR-1 primär,
+              IMAP füllt Lücken von SOLAR-1 (gekennzeichnet), ACE als letzter Rückfall;
+              DSCOVR und unbekannte Quellen werden verworfen.
               Fester 5-Minuten-Raster mit Lücken: Höchstens 30 Minuten werden vorwärts
               aufgefüllt, längere Lücken unterbrechen die Reihe; die Wahrscheinlichkeit braucht
               49 durchgehende gültige Bins bis zum neuesten Bin und ein Datenalter von höchstens
@@ -2245,8 +2256,8 @@ export default function Home() {
             <li>
               Onset-Kachel (v5, eingefroren): NOAA-SWPC-RTSW-1-Minuten-Rohdaten (Magnetfeld
               Bt, Bx/By/Bz GSM; Plasma Geschwindigkeit, vx GSE, Dichte, Temperatur) der als aktiv
-              markierten Quelle (SOLAR-1 primär, ACE nur bei fehlender oder veralteter Primärquelle
-              als Backup; DSCOVR/IMAP nie). Label-Quelle der
+              Quelle (SOLAR-1 primär, IMAP-Backup für Lücken von SOLAR-1 gekennzeichnet, ACE als
+              letzter Rückfall; DSCOVR nie). Label-Quelle der
               eingefrorenen Modelle: SuperMAG-Onsetliste nach Newell &amp; Gjerloev (2011).
               Gewichte, Kalibratoren, Schwellen und Prüfsummen unter{" "}
               <code>public/models/substorm-onset/</code>, beschrieben in{" "}
@@ -2412,8 +2423,8 @@ export default function Home() {
               vollständige Eingabe-Drift. Die
               L1-Verschiebung ist ein flaches Ballistikmodell
               (1,41 Mio. km, 150–2200 km/s, Lag ≤ 180 min) und keine OMNI-Korrektur. Fehlen aktive
-              SOLAR-1- oder ACE-Zeilen, bleibt die Kachel ohne Aussage (DSCOVR/IMAP werden nie
-              verwendet, Quellen nie gemischt). Intern ausgelöste Substürme kann auch dieses Modell
+              SOLAR-1-, IMAP- oder ACE-Zeilen, bleibt die Kachel ohne Aussage (DSCOVR wird nie
+              verwendet, je Minute genau eine Quelle). Intern ausgelöste Substürme kann auch dieses Modell
               nicht vorhersagen. Die Gewichte wurden mit SuperMAG-Labels trainiert; die
               SuperMAG-Nutzungsregeln sind zu beachten (siehe{" "}
               <code>public/models/substorm-onset/README.md</code>).
@@ -2531,10 +2542,11 @@ export default function Home() {
             </li>
             <li>
               <strong>Datenlücken.</strong> SWPC-Daten können fehlen, veraltete Werte enthalten
-              oder die aktive Quelle wechseln. Das Hauptmodell nutzt strikt eine Quelle
-              (SOLAR-1 oder ACE); bei fehlender Quelle, Datenalter über 15 Minuten oder weniger
-              als 49 durchgehenden 5-Minuten-Werten gibt es keine Wahrscheinlichkeit. Kurze
-              Lücken bis 30 Minuten werden vorwärts aufgefüllt, längere unterbrechen die Reihe.
+              oder die aktive Quelle wechseln. Das Hauptmodell nutzt je 5-Minuten-Bin genau eine
+              Quelle (SOLAR-1, IMAP-Backup gekennzeichnet, ACE als letzter Rückfall); bei
+              fehlender Quelle, Datenalter über 15 Minuten oder weniger als 49 durchgehenden
+              5-Minuten-Werten gibt es keine Wahrscheinlichkeit. Kurze Lücken bis 30 Minuten
+              werden vorwärts aufgefüllt, längere unterbrechen die Reihe.
               Auch FMI-, USGS- und INTERMAGNET-Magnetometer können
               fehlen, NaN-Werte liefern oder eine Station nur unvollständig melden; die App zeigt
               dann nur die verfügbaren Werte. Die operative Prüfung im Tab „Prüfung“ ist ein

@@ -70,6 +70,18 @@ function fmtUtc(ms: number): string {
   );
 }
 
+function sourceLabel(status: ActivityForecastStatus): string {
+  const base = `${status.source ?? "–"}${status.fallbackUsed ? " (Backup)" : ""}`;
+  const tags: string[] = [];
+  if (status.imapBackupUsed && status.source !== "IMAP") {
+    tags.push(`IMAP-Backup ${status.imapBackupRows ?? 0} min`);
+  }
+  if (status.aceBackupUsed && status.source !== "ACE") {
+    tags.push(`ACE-Backup ${status.aceBackupRows ?? 0} min`);
+  }
+  return tags.length > 0 ? `${base} · ${tags.join(" · ")}` : base;
+}
+
 function fmtShortUtc(ms: number): string {
   const d = new Date(ms);
   if (!Number.isFinite(d.getTime())) return "–";
@@ -200,8 +212,9 @@ export default function ActivityForecastSection({
 
       <p className="muted activity-data-ref" data-activity-data-models>
         <strong>Experimentell:</strong> Die Kennzeichnung bleibt, bis die Live-Prüfung gegen
-        AL/AE abgeschlossen ist. Daten und Modelle: 1-Minuten-SWPC-Daten (SOLAR-1 primär, ACE
-        nur bei fehlender oder veralteter Primärquelle als Backup), Ziel |AL| aus OMNI-AL/AE, vier LightGBM-Modelle (H=30/60 min; Mittel mit
+        AL/AE abgeschlossen ist. Daten und Modelle: 1-Minuten-SWPC-Daten (SOLAR-1 primär,
+        IMAP-Backup füllt Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall),
+        Ziel |AL| aus OMNI-AL/AE, vier LightGBM-Modelle (H=30/60 min; Mittel mit
         Hinge-Tail-Abbildung für H=60, oberes Quartil ohne).
       </p>
 
@@ -339,8 +352,7 @@ export default function ActivityForecastSection({
             <li>
               <span className="onset-fact-label">Jüngste aktive Beobachtung</span>
               <span className="onset-fact-value">
-                {status.source ?? "–"}
-                {status.fallbackUsed ? " (Backup)" : ""} ·{" "}
+                {sourceLabel(status)} ·{" "}
                 {typeof status.dataAgeMinutes === "number"
                   ? `${status.dataAgeMinutes} min alt`
                   : "–"}
@@ -418,8 +430,7 @@ export default function ActivityForecastSection({
             <p className="muted onset-issue">
               Ausgabezeit {fmtUtc(issueMs)} (Erdzeit) · jüngste Erdzeit-Minute{" "}
               {fmtUtc(status.quality?.lastEarthMinuteMs ?? Number.NaN)} · Randlücke{" "}
-              {status.quality?.tailGapMinutes ?? 0} min · Quelle {status.source ?? "–"}
-              {status.fallbackUsed ? " (Backup)" : ""}.
+              {status.quality?.tailGapMinutes ?? 0} min · Quelle {sourceLabel(status)}.
             </p>
             {qualityChips(status.quality)}
             <p className="muted" data-activity-watch-details>

@@ -22,8 +22,9 @@ Warnung ausgegeben.
 - Kalibrierte Wahrscheinlichkeiten für die nächsten 15, 30 und 60 Minuten.
 - L1-Werte werden kausal auf Erdzeit verschoben (`floor_minute(obs + 1.410.000 km / speed)`,
   150–2200 km/s, Lag ≤ 180 min).
-- Aktive SWPC-Quelle: SOLAR-1 primär, ACE nur als Backup; DSCOVR/IMAP werden für dieses
-  Modell nicht verwendet, Quellen nie gemischt.
+- Aktive SWPC-Quelle: SOLAR-1 primär, IMAP-Backup füllt Lücken von SOLAR-1 und ist
+  gekennzeichnet, ACE als letzter Rückfall; DSCOVR wird nicht verwendet, je Minute genau eine
+  Quelle.
 - Kalibrierfenster: 2025-11 bis 2026-10. Das **Testfenster 2026-11 bis 2027-10 ist
   gesperrt** und wird nicht geladen oder ausgewertet.
 - Holdout- und Kalibrierfenster-Kennzahlen (TSS, PR-AUC, Brier, ECE) stehen in

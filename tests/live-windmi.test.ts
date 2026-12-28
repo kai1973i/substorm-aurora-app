@@ -91,12 +91,12 @@ test("probability trend compares the model value with data from 60 minutes earli
   assert.equal(short.result.probabilityTrend, null);
 });
 
-test("getLiveForecast reports the selected source, ignores forbidden rows and gates stale data", async () => {
+test("getLiveForecast reports the selected source, ignores forbidden DSCOVR rows and gates stale data", async () => {
   const last = start + 30 * 12 * step;
   const forged = [
     {
       time_tag: new Date(last + 5 * 60_000).toISOString(),
-      source: "IMAP",
+      source: "DSCOVR",
       active: true,
       by_gsm: 800,
       bz_gsm: -800,
@@ -105,7 +105,7 @@ test("getLiveForecast reports the selected source, ignores forbidden rows and ga
   const forgedWind = [
     {
       time_tag: new Date(last + 5 * 60_000).toISOString(),
-      source: "IMAP",
+      source: "DSCOVR",
       active: true,
       proton_speed: 5000,
       proton_density: 900,
@@ -115,6 +115,8 @@ test("getLiveForecast reports the selected source, ignores forbidden rows and ga
   assert.equal(fresh.result.source.id, "SOLAR1");
   assert.equal(fresh.result.source.name, "SOLAR-1");
   assert.equal(fresh.result.source.fallbackUsed, false);
+  assert.equal(fresh.result.source.imapBackupUsed, false);
+  assert.equal(fresh.result.source.aceBackupUsed, false);
   assert.equal(fresh.result.source.ignoredForbiddenRows, 2);
   assert.ok(fresh.result.probability);
 

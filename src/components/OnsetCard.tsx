@@ -201,12 +201,21 @@ export default function OnsetCard({
           )}`,
       ).join(" · ")
     : null;
+  const sourceTags = [
+    status.fallbackUsed ? "Backup" : "",
+    status.imapBackupUsed && status.source !== "IMAP"
+      ? `IMAP-Backup ${status.imapBackupRows ?? 0} min`
+      : "",
+    status.aceBackupUsed && status.source !== "ACE"
+      ? `ACE-Backup ${status.aceBackupRows ?? 0} min`
+      : "",
+  ].filter(Boolean);
   const issueLine =
     ok && status.issueMs !== null && q?.lastEarthMinuteMs != null
       ? `Ausgabezeit ${fmtUtc(status.issueMs)} (Erdzeit) · jüngste Erdzeit-Minute ${fmtUtc(
           q.lastEarthMinuteMs,
         )} · Randlücke ${q.tailGapMinutes ?? 0} min · Quelle ${status.source}${
-          status.fallbackUsed ? " (Backup)" : ""
+          sourceTags.length > 0 ? ` (${sourceTags.join(", ")})` : ""
         }`
       : null;
   const holdout60 = summary?.horizons[60] ?? null;

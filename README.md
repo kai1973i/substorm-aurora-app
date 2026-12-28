@@ -7,7 +7,7 @@ Substurm-Onsets aus Solarwind-Daten und einer experimentellen Aktivitätsprognos
 
 **Kein operationeller Warndienst.** Die App ist eine Forschungs- und Demonstrationsanwendung.
 
-Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2026.12.28` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
+Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2026.12.29` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
 
 ## Starten
 
@@ -90,7 +90,7 @@ die übrigen acht Bereiche in einem Dialog öffnet und geöffnet zum Schließen-
 einem aktiven Menü-Bereich ist das Symbol hervorgehoben; den aktiven Bereich nennt der
 zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen neun Tabs.
 
-1. **Live-Vorhersage** (clientseitig, NOAA SWPC): NOAA-SWPC-Echtzeitdaten am L1-Punkt. Das Hauptmodell 3.0.0 nutzt nur aktive Zeilen einer einzigen Quelle (SOLAR-1 primär, ACE als Backup; DSCOVR/IMAP nie, Quellen nie gemischt).
+1. **Live-Vorhersage** (clientseitig, NOAA SWPC): NOAA-SWPC-Echtzeitdaten am L1-Punkt. Das Hauptmodell 3.0.0 nutzt je 5-Minuten-Bin genau eine Quelle: SOLAR-1 primär, IMAP-Backup füllt Lücken von SOLAR-1 (gekennzeichnet), ACE als letzter Rückfall; DSCOVR und unbekannte Quellen werden verworfen.
    - **Schnellstatus „Jetzt beobachten?“** oben im Untertab „Übersicht“: große Antwort („Jetzt
      beobachten“, „Bereit halten“, „Kein gutes Fenster“, „Keine Aussage“), 60-Minuten-
      Wahrscheinlichkeit des Modells 3.0.0 mit Alarmstatus gegen die gewählte Schwelle, Tendenz
@@ -177,8 +177,8 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      & Modelle“ und wird erst beim Öffnen geladen; die Gewichte umfassen ca. 16,8 MB und
      werden einmal abgerufen, auch für den Verlauf im Web Worker):
      kalibrierte Wahrscheinlichkeiten für die nächsten 15, 30 und 60 Minuten aus
-     1-Minuten-Rohdaten der aktiven SWPC-Quelle (SOLAR-1 primär, ACE nur bei fehlender oder
-     veralteter Primärquelle als Backup; DSCOVR/IMAP nie, Quellen nie gemischt). Die L1-Werte werden kausal auf Erdzeit verschoben
+     1-Minuten-Rohdaten (SOLAR-1 primär, IMAP-Backup füllt Lücken von SOLAR-1 und ist
+     gekennzeichnet, ACE als letzter Rückfall; je Minute genau eine Quelle, DSCOVR nie). Die L1-Werte werden kausal auf Erdzeit verschoben
      (`floor_minute(obs + 1.410.000 km / speed)`, 150–2200 km/s, Lag ≤ 180 min).
      Qualitäts-Chips zeigen Rohabdeckung, gültige IMF-/Plasma-Minuten und gefüllte kurze
      Lücken; unter 50 % erscheint keine Zahl. Zusätzlich erscheint keine Wahrscheinlichkeit, wenn
@@ -475,16 +475,18 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
 - `src/lib/gem.ts`: liest `public/data/gem-2000-10.json` (statisch eingebunden) und berechnet
   die Reproduktion im Browser.
 - `src/lib/live-source.ts`: reine 5-Minuten-Pipeline für das Hauptmodell 3.0.0 (Gewichte,
-  Features und Schwellen unverändert). Quellenwahl: nur aktive Zeilen von SOLAR1/ACE;
-  DSCOVR, IMAP, unbekannte und inaktive Zeilen werden gezählt und verworfen. Magnetfeld und
-  Plasma werden nur innerhalb derselben Quelle mit ±1-Minuten-Regel gepaart. SOLAR-1 ist
-  primär, solange nutzbare Paare höchstens 15 Minuten älter als ACE sind; sonst übernimmt ACE
-  als Backup. Quellen werden nie gemischt oder verkettet. Fester UTC-5-Minuten-Raster mit
-  Lücken; bis 30 Minuten (6 Bins) werden vorwärts aufgefüllt, längere Lücken unterbrechen die
-  Reihe. Die Wahrscheinlichkeit braucht 49 durchgehende gültige Bins bis zum neuesten Bin und
-  ein Datenalter von höchstens 15 Minuten („SWPC-Daten veraltet“). WINDMI und Oval nutzen nur
-  die Historie der gewählten Quelle (maximal 48 h). Ergebnis enthält Quelle, Backup-Kennzeichen,
-  Datenalter und verworfene Zeilen.
+  Features und Schwellen unverändert). Quellenwahl: SOLAR1 primär; IMAP-Backup füllt fehlende
+  SOLAR-1-Bins (auch SWPC-Zeilen mit `active: false`, sofern vollständige Messpaare vorliegen);
+  ACE ist letzter Rückfall. Je 5-Minuten-Bin genau eine Quelle, nie gemischt. DSCOVR und
+  unbekannte Quellen werden gezählt und verworfen; SOLAR1/ACE brauchen `active: true`.
+  Magnetfeld und Plasma werden nur innerhalb derselben Quelle mit ±1-Minuten-Regel gepaart.
+  Jeder IMAP/ACE-gefüllte Bin wird in `gridSources` und als `imapBackupBins`/`aceBackupBins`
+  sowie in Quelle und Warnhinweis gekennzeichnet. Fester UTC-5-Minuten-Raster mit Lücken; bis
+  30 Minuten (6 Bins) werden vorwärts aufgefüllt, längere Lücken unterbrechen die Reihe. Die
+  Wahrscheinlichkeit braucht 49 durchgehende gültige Bins bis zum neuesten Bin und ein
+  Datenalter von höchstens 15 Minuten („SWPC-Daten veraltet“). WINDMI und Oval nutzen die
+  Historie der 48-h-Reihe. Ergebnis enthält Quelle, Backup-Kennzeichen, Zahl der Backup-Bins,
+  verwendete Quellen, Datenalter und verworfene Zeilen.
 - `src/lib/live.ts`: holt die SWPC-Dateien im Browser (Cache 45 s), übergibt sie an
   `buildLiveSourceForecast` und wählt aus denselben Rohdaten mit `buildOnsetLiveData` die
   1-Minuten-Zeilen der aktiven Quelle für die Onset-Kachel. Beide Pipelines bleiben getrennt;
@@ -497,9 +499,9 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
 - `src/lib/substorm-onset-models.ts`: Parser und Auswertung der sechs eingefrorenen Booster
   (LightGBM-Text und XGBoost-JSON, je nach Horizont 256 bis 300 Bäume) und der stückweisen linearen Kalibrierung
   (`isotonic_linear`). Lädt Manifest und Modelle aus `public/models/substorm-onset/`.
-- `src/lib/substorm-onset.ts`: Quellenpolitik für die 1-Minuten-Rohdaten (SOLAR-1 primär, ACE
-  nur bei fehlender oder veralteter Primärquelle als Backup, nie mischen, DSCOVR/IMAP nie),
-  Rohzeilen zusammenführen, Kachelstatus
+- `src/lib/substorm-onset.ts`: Quellenpolitik für die 1-Minuten-Rohdaten (SOLAR-1 primär,
+  IMAP-Backup füllt Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall; je
+  Minute genau eine Quelle, DSCOVR nie), Rohzeilen zusammenführen, Kachelstatus
   (Laden, Modellfehler, Datenfehler, veraltete Daten, unvollständige Eingaben, ok) und
   Modell-Cache pro Seitenaufruf. Mindestqualität: ≥ 50 % Rohabdeckung im 120-Minuten-Fenster
   und ≥ 50 % gültige IMF- und Plasma-Minuten. Datenalter: Liegt die jüngste aktive
@@ -859,8 +861,9 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   `public/data/validation-live-source.json`; Aufruf `npm run validate:live-source`.
 - `scripts/live-forecast-log.mts`: berechnet die aktuelle Live-Vorhersage mit `getLiveForecast`
   und hängt eine Zeile pro neuem 5-Minuten-L1-Bin an ein JSONL-Protokoll an (Deduplizierung).
-  Jede Zeile speichert zusätzlich die gewählte Quelle (`source`: `SOLAR1` oder `ACE`) und
-  `fallbackUsed`.
+  Jede Zeile speichert zusätzlich die Quelle (`source`: `SOLAR1`, `IMAP` oder `ACE`),
+  `fallbackUsed`, `imapBackupUsed`, `aceBackupUsed`, `imapBackupBins`, `aceBackupBins` und
+  `sourcesUsed`.
 - `scripts/evaluate-live-log.mts`: liest das Protokoll, lädt OMNI 5-min und 1-min-AL, bewertet
   jede Vorhersage gegen AL-Onsets (Erdezeit = L1-Bin + geschätzte Laufzeit, nur vollständig von
   OMNI abgedeckte 60-Minuten-Fenster) und schreibt `public/data/validation-live-operational.json`.
@@ -1062,9 +1065,12 @@ aufgerufen.
   SuperMAG-Magnetometerdaten (Phase 1 und 2) verbessert die AUC nur um 0,001–0,004 und senkt bei
   gleichem Alarmvolumen die Fehlalarm-Episoden pro Tag leicht. Er ist nicht in der Live-App
   aktiv; SuperMAG liefert keine Echtzeitdaten.
-- Quellenwahl der 5-Minuten-Pipeline (Modell 3.0.0): Das Hauptmodell nutzt strikt eine Quelle
-  (SOLAR-1 primär, ACE nur Backup, nie gemischt), ein festes 5-Minuten-Raster mit Lücken und
-  höchstens 30 Minuten Vorwärtsfüllung. Bei fehlender Quelle, Datenalter über 15 Minuten oder
+- Quellenwahl der 5-Minuten-Pipeline (Modell 3.0.0): Das Hauptmodell nutzt je 5-Minuten-Bin
+  genau eine Quelle (SOLAR-1 primär, IMAP-Backup füllt Lücken und ist gekennzeichnet, ACE als
+  letzter Rückfall), ein festes 5-Minuten-Raster mit Lücken und höchstens 30 Minuten
+  Vorwärtsfüllung. Die IMAP-Lückenfüllung wurde am 2026-12-28 ergänzt; die bestehende
+  Vorab-Validierung (23.–26.10.2026, SOLAR-1/ACE) bleibt als Nachweis für die
+  Quellenwechsel-Mechanik erhalten und wurde nicht mit Testfensterdaten wiederholt. Bei fehlender Quelle, Datenalter über 15 Minuten oder
   weniger als 49 durchgehenden gültigen Bins bis zum neuesten Bin erscheint keine
   Wahrscheinlichkeit. Die Validierung mit echten ACE-Daten und echten SOLAR-1-Archivdaten
   von NCEI (23.–26.10.2026, vor dem Testfenster) zeigt im echten Zwei-Quellen-Szenario mit

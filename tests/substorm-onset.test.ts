@@ -593,7 +593,7 @@ test("v5 calibration metrics stay aggregated, match the manifest thresholds and 
   assert.doesNotMatch(holdoutText, /\/workspace|\/tmp\/|files_fingerprint|feature_columns|time_tag/);
 });
 
-test("SWPC source policy: SOLAR-1 primary, ACE backup, DSCOVR/IMAP never used", () => {
+test("SWPC source policy: SOLAR-1 primary, IMAP backup fills gaps, ACE last resort, DSCOVR never used", () => {
   const base = Date.UTC(2026, 0, 1, 12, 0, 0);
   const tag = (minute: number) => new Date(base + minute * 60_000).toISOString().replace(".000Z", "");
   const magRow = (minute: number, source: string, active: boolean, bz: number | null) => ({
@@ -647,7 +647,8 @@ test("SWPC source policy: SOLAR-1 primary, ACE backup, DSCOVR/IMAP never used", 
   assert.ok(primary.data);
   assert.equal(primary.data.source, "SOLAR1");
   assert.equal(primary.data.fallbackUsed, false);
-  assert.equal(primary.data.ignoredForbiddenRows, 3);
+  assert.equal(primary.data.imapBackupUsed, false);
+  assert.equal(primary.data.ignoredForbiddenRows, 2);
   assert.equal(primary.data.referenceMs, base + 60_000);
   assert.equal(primary.data.rawRows.length, 2);
   assert.equal(primary.data.rawRows[0].bz_gsm, -4);
@@ -670,20 +671,51 @@ test("SWPC source policy: SOLAR-1 primary, ACE backup, DSCOVR/IMAP never used", 
   assert.equal(aceData.data?.rawRows.length, 1);
   assert.equal(aceData.data?.rawRows[0].bz_gsm, -7);
 
-  // No active SOLAR1/ACE rows -> explicit error, never mixes in forbidden sources.
+  // No usable SOLAR1/IMAP/ACE rows -> explicit error; DSCOVR never wins.
   const none = buildOnsetLiveData(
-    [magRow(0, "IMAP", true, -3), magRow(0, "DSCOVR", true, -4)],
-    [windRow(0, "IMAP", true), windRow(0, "DSCOVR", true)],
+    [magRow(0, "DSCOVR", true, -4)],
+    [windRow(0, "DSCOVR", true)],
   );
   assert.equal(none.data, null);
-  assert.match(none.error ?? "", /weder SOLAR-1 noch ACE als aktiv/);
+  assert.match(none.error ?? "", /Keine nutzbare SWPC-Quelle/);
+
+  // IMAP backup fills missing SOLAR-1 minutes and is marked (inactive rows accepted).
+  const gap = buildOnsetLiveData(
+    [
+      magRow(0, "SOLAR1", true, -3),
+      magRow(2, "SOLAR1", true, -4),
+      magRow(1, "IMAP", false, -50),
+    ],
+    [
+      windRow(0, "SOLAR1", true),
+      windRow(2, "SOLAR1", true),
+      windRow(1, "IMAP", false),
+    ],
+  );
+  assert.equal(gap.data?.source, "SOLAR1");
+  assert.equal(gap.data?.fallbackUsed, false);
+  assert.equal(gap.data?.imapBackupUsed, true);
+  assert.equal(gap.data?.imapBackupRows, 1);
+  assert.equal(gap.data?.rawRows.length, 3);
+  assert.equal(gap.data?.rawRows[1].bz_gsm, -50);
+  assert.equal(gap.data?.rawRows[1].source, "IMAP");
+
+  // IMAP alone is a visible backup source.
+  const imapOnly = buildOnsetLiveData(
+    [magRow(0, "IMAP", false, -50)],
+    [windRow(0, "IMAP", false)],
+  );
+  assert.equal(imapOnly.error, null);
+  assert.equal(imapOnly.data?.source, "IMAP");
+  assert.equal(imapOnly.data?.fallbackUsed, true);
+  assert.equal(imapOnly.data?.imapBackupUsed, true);
 
   const empty = buildOnsetLiveData([], [windRow(0, "SOLAR1", true)]);
   assert.equal(empty.data, null);
   assert.match(empty.error ?? "", /keine vollständigen 1-Minuten-Rohdaten/);
 });
 
-test("stale SOLAR-1 yields to a fresh ACE backup without mixing sources", () => {
+test("stale SOLAR-1 keeps its history and uses a fresh ACE backup for newer minutes", () => {
   const base = Date.UTC(2026, 0, 1, 12, 0, 0);
   const tag = (minute: number) => new Date(base + minute * 60_000).toISOString().replace(".000Z", "");
   const magRow = (minute: number, source: string, bz: number) => ({
@@ -705,7 +737,8 @@ test("stale SOLAR-1 yields to a fresh ACE backup without mixing sources", () => 
     proton_temperature: 100_000,
   });
 
-  // SOLAR1 is active but 20 minutes older than ACE: the fresh backup is used, alone.
+  // SOLAR1 is active but 20 minutes older than ACE: ACE supplies newer minutes,
+  // SOLAR1 history stays primary. One source per minute, never mixed in a minute.
   const fallback = buildOnsetLiveData(
     [magRow(0, "SOLAR1", -3), magRow(0, "ACE", -7), magRow(20, "ACE", -8)],
     [windRow(0, "SOLAR1"), windRow(0, "ACE"), windRow(20, "ACE")],
@@ -713,12 +746,13 @@ test("stale SOLAR-1 yields to a fresh ACE backup without mixing sources", () => 
   assert.equal(fallback.error, null);
   assert.equal(fallback.data?.source, "ACE");
   assert.equal(fallback.data?.fallbackUsed, true);
+  assert.equal(fallback.data?.aceBackupUsed, true);
   assert.equal(fallback.data?.referenceMs, base + 20 * 60_000);
   assert.equal(fallback.data?.rawRows.length, 2);
   assert.deepEqual(
     fallback.data?.rawRows.map((row) => row.bz_gsm),
-    [-7, -8],
-    "no SOLAR1 row may be mixed into the ACE fallback",
+    [-3, -8],
+    "SOLAR1 stays in its own minute; ACE supplies only the newer minute",
   );
 
   // A primary no more than 15 minutes behind stays primary (freshness limit).
