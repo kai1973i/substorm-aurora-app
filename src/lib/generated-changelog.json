@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.3.2",
+    "date": "2026-12-28",
+    "build": "66bbc51",
+    "changes": [
+      "Verbleibende Text- und Zahlenfehler korrigieren."
+    ],
+    "notes": [
+      {
+        "text": "Verbleibende Text- und Zahlenfehler korrigieren.",
+        "category": "behoben"
+      }
+    ]
+  },
+  {
     "version": "8.3.1",
     "date": "2026-12-28",
     "build": "25f9aa5",
@@ -265,21 +279,6 @@
       {
         "text": "Optionale Ortszeit-Anzeige in Einstellungen ergänzen.",
         "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "4.1.1",
-    "date": "2026-12-27",
-    "build": "0da12fa",
-    "changes": [
-      "Beispiele um direkten Link zum Aktivitätsverlauf ergänzen."
-    ],
-    "notes": [
-      {
-        "text": "Beispiele um direkten Link zum Aktivitätsverlauf ergänzen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsverlauf"
       }
     ]
   }
