@@ -72,10 +72,14 @@ test("version timeline lists every version with date and build, newest first and
   assert.equal(timeline[1].changes[0], "manuell");
   assert.deepEqual(appChangeNotesForEntry(timeline[3])[0].category, "verbessert");
   assert.equal(appChangeNotesForVersion("1.4.0")?.length, 3);
-  assert.deepEqual(appChangeNotesForVersion("1.5.0")?.[0], {
-    text: "H=60-Tail-Abbildung ausliefern und Live-Domäne kennzeichnen.",
+  assert.deepEqual(pickAppChangeNotes("1.5.0", [], generated)?.[0], {
+    text: "neu",
     category: "verbessert",
-    link: "?tab=live&sub=daten#aktivitaetsprognose",
+  });
+  assert.deepEqual(appChangeNotesForEntry(timeline[0])[0], {
+    text: "neuer",
+    category: "verbessert",
+    link: "#versionsverlauf",
   });
   assert.equal(pickAppChangeNotes("1.2.3", [], [{ version: "1.2.3", changes: ["Neu: etwas"] }])?.[0].category, "neu");
 });
