@@ -10,6 +10,8 @@ export interface StormAlMetrics {
   meanModel?: number | null;
   minObs: number | null;
   minModel: number | null;
+  minObsMs: number | null;
+  minModelMs: number | null;
   arv: number | null;
   cor: number | null;
   rmse: number | null;
@@ -34,6 +36,7 @@ export interface StormProbMetrics {
 
 export interface StormOnsetEvent {
   time: number;
+  evaluable: boolean;
   detected: boolean;
   alertLeadMin: number | null;
   maxProbBefore: number | null;
@@ -113,22 +116,14 @@ export default function StormDetail({ data }: { data: StormDetailData }) {
   const al = data.summary.al;
   const prob = data.summary.prob;
 
-  const minObsIdx = s.alObs.reduce<number>(
-    (best, v, i) => (v !== null && (best < 0 || v < (s.alObs[best] as number)) ? i : best),
-    -1,
-  );
-  const minObsTime = minObsIdx >= 0 ? s.times[minObsIdx] : null;
-  const minModelIdx = s.alModel.reduce<number>(
-    (best, v, i) => (v !== null && (best < 0 || v < (s.alModel[best] as number)) ? i : best),
-    -1,
-  );
-  const minModelTime = minModelIdx >= 0 ? s.times[minModelIdx] : null;
-
   const probPct = s.prob.map((p) => (p === null ? null : +(p * 100).toFixed(1)));
   const thresholdLine = s.prob.map((p) => (p === null ? null : 50));
 
   const alertColor = "var(--bad)";
-  const missed = data.onsetEvents.filter((e) => !e.detected).length;
+  const evaluableOnsets = data.onsetEvents.filter((e) => e.evaluable);
+  const detectedOnsets = evaluableOnsets.filter((e) => e.detected);
+  const missed = evaluableOnsets.length - detectedOnsets.length;
+  const notEvaluable = data.onsetEvents.length - evaluableOnsets.length;
 
   return (
     <main className="page">
@@ -171,7 +166,7 @@ export default function StormDetail({ data }: { data: StormDetailData }) {
             <dt>Beobachtetes AL, Minimum</dt>
             <dd>
               {fmtNum(al.minObs, 0)} nT
-              {minObsTime !== null ? ` (${fmtUtc(minObsTime)})` : ""}
+              {al.minObsMs !== null ? ` (${fmtUtc(al.minObsMs)})` : ""}
             </dd>
             <dt>Fenster</dt>
             <dd style={{ fontSize: "0.85rem" }}>
@@ -186,7 +181,7 @@ export default function StormDetail({ data }: { data: StormDetailData }) {
             <dt>Modell-AL, Minimum</dt>
             <dd>
               {fmtNum(al.minModel, 0)} nT
-              {minModelTime !== null ? ` (${fmtUtc(minModelTime)})` : ""}
+              {al.minModelMs !== null ? ` (${fmtUtc(al.minModelMs)})` : ""}
             </dd>
             <dt>ARV (Fehlervarianz / AL-Varianz)</dt>
             <dd>{fmtNum(al.arv, 2)}</dd>
@@ -295,10 +290,14 @@ export default function StormDetail({ data }: { data: StormDetailData }) {
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Onsets im Sturmfenster</h3>
         <p className="muted">
-          {data.onsetEvents.length} beobachtete AL-Onsets, davon {data.onsetEvents.length - missed}{" "}
-          mit mindestens einem Alarm in den 60 min davor und {missed} ohne Alarm. Ein hoher Anteil
-          an Alarmen ist während eines Sturms nicht automatisch ein guter Treffer: Die Basisrate
-          zeigt, wie oft ohnehin ein Onset innerhalb von 60 min folgt.
+          {data.onsetEvents.length} beobachtete AL-Onsets, davon {evaluableOnsets.length}{" "}
+          auswertbar: {detectedOnsets.length} mit mindestens einem Alarm in den 60 min davor und{" "}
+          {missed} ohne Alarm.
+          {notEvaluable > 0
+            ? ` ${notEvaluable} ${notEvaluable === 1 ? "Onset ist" : "Onsets sind"} nicht auswertbar, weil die 60 Minuten davor nicht vollständig im Sturmfenster liegen.`
+            : ""}{" "}
+          Ein hoher Anteil an Alarmen ist während eines Sturms nicht automatisch ein guter Treffer:
+          Die Basisrate zeigt, wie oft ohnehin ein Onset innerhalb von 60 min folgt.
         </p>
         <details>
           <summary>
@@ -319,7 +318,7 @@ export default function StormDetail({ data }: { data: StormDetailData }) {
                 {data.onsetEvents.map((e) => (
                   <tr key={e.time}>
                     <td>{fmtUtc(e.time, true)}</td>
-                    <td>{e.detected ? "ja" : "nein"}</td>
+                    <td>{e.evaluable ? (e.detected ? "ja" : "nein") : "nicht auswertbar"}</td>
                     <td className="num">
                       {e.alertLeadMin !== null ? `${fmtNum(e.alertLeadMin, 0)} min` : "–"}
                     </td>

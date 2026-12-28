@@ -7,7 +7,7 @@ Substurm-Onsets aus Solarwind-Daten und einer experimentellen Aktivitätsprognos
 
 **Kein operationeller Warndienst.** Die App ist eine Forschungs- und Demonstrationsanwendung.
 
-Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2026.12.30` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
+Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2026.12.31` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
 
 ## Starten
 
