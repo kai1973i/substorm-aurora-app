@@ -73,8 +73,9 @@ test("version timeline lists every version with date and build, newest first and
   assert.deepEqual(appChangeNotesForEntry(timeline[3])[0].category, "verbessert");
   assert.equal(appChangeNotesForVersion("1.4.0")?.length, 3);
   assert.deepEqual(pickAppChangeNotes("1.5.0", [], generated)?.[0], {
-    text: "neu",
+    text: "neuer",
     category: "verbessert",
+    link: "#versionsverlauf",
   });
   assert.deepEqual(appChangeNotesForEntry(timeline[0])[0], {
     text: "neuer",
