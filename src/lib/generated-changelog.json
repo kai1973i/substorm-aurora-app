@@ -46,11 +46,11 @@
     "date": "2026-12-28",
     "build": "139f872",
     "changes": [
-      "Versionsnotizen synthetisch pruefen."
+      "Versionsnotizen synthetisch prüfen."
     ],
     "notes": [
       {
-        "text": "Versionsnotizen synthetisch pruefen.",
+        "text": "Versionsnotizen synthetisch prüfen.",
         "category": "verbessert",
         "link": "?tab=pruefung#aktivitaetspruefung"
       }
@@ -117,11 +117,11 @@
     "date": "2026-12-28",
     "build": "13e2c5c",
     "changes": [
-      "Validate source switching with real SOLAR-1 and AL data."
+      "Quellenwechsel mit echten SOLAR-1- und AL-Daten prüfen."
     ],
     "notes": [
       {
-        "text": "Validate source switching with real SOLAR-1 and AL data.",
+        "text": "Quellenwechsel mit echten SOLAR-1- und AL-Daten prüfen.",
         "category": "verbessert"
       }
     ]
@@ -131,11 +131,11 @@
     "date": "2026-12-28",
     "build": "36cc85a",
     "changes": [
-      "Use strict SOLAR1/ACE source selection for the live forecast."
+      "Strikte Quellenauswahl SOLAR-1/ACE für die Live-Vorhersage verwenden."
     ],
     "notes": [
       {
-        "text": "Use strict SOLAR1/ACE source selection for the live forecast.",
+        "text": "Strikte Quellenauswahl SOLAR-1/ACE für die Live-Vorhersage verwenden.",
         "category": "verbessert"
       }
     ]
@@ -145,11 +145,11 @@
     "date": "2026-12-28",
     "build": "8ac6e46",
     "changes": [
-      "Add onset traffic lights and strengthen PWA behavior."
+      "Onset-Ampeln ergänzen und PWA-Verhalten stärken."
     ],
     "notes": [
       {
-        "text": "Add onset traffic lights and strengthen PWA behavior.",
+        "text": "Onset-Ampeln ergänzen und PWA-Verhalten stärken.",
         "category": "verbessert"
       }
     ]
@@ -159,11 +159,11 @@
     "date": "2026-12-27",
     "build": "2d4f039",
     "changes": [
-      "Fix duplicate chart tooltips."
+      "Doppelte Diagramm-Tooltips beheben."
     ],
     "notes": [
       {
-        "text": "Fix duplicate chart tooltips.",
+        "text": "Doppelte Diagramm-Tooltips beheben.",
         "category": "verbessert"
       }
     ]
@@ -173,11 +173,11 @@
     "date": "2026-12-27",
     "build": "9cfbd6f",
     "changes": [
-      "Gate GitHub Pages deploy on verification."
+      "GitHub-Pages-Deploy an die Verifikation binden."
     ],
     "notes": [
       {
-        "text": "Gate GitHub Pages deploy on verification.",
+        "text": "GitHub-Pages-Deploy an die Verifikation binden.",
         "category": "verbessert"
       }
     ]
@@ -265,7 +265,7 @@
       {
         "text": "Beispiele um direkten Link zum Aktivitätsverlauf ergänzen.",
         "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
+        "link": "?tab=live&sub=daten#aktivitaetsverlauf"
       }
     ]
   },

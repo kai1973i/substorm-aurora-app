@@ -56,6 +56,13 @@ function fmtDateTime(iso: string): string {
   );
 }
 
+function fmtNumber(x: number, digits: number): string {
+  return x.toLocaleString("de-DE", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
 function fmtSigned(x: number | null, digits = 1): string {
   if (x === null || !Number.isFinite(x)) return "–";
   const s = x.toLocaleString("de-DE", {
@@ -311,13 +318,13 @@ export default function GroundSubstorm() {
                 <td>
                   <strong>{r.meta.code}</strong>{" "}
                   <span className="muted">
-                    {r.meta.name} · {r.meta.latitude.toFixed(2)}°N{" "}
-                    {Math.abs(r.meta.longitude).toFixed(2)}°{r.meta.longitude >= 0 ? "E" : "W"}
+                    {r.meta.name} · {fmtNumber(r.meta.latitude, 2)}°N{" "}
+                    {fmtNumber(Math.abs(r.meta.longitude), 2)}°{r.meta.longitude >= 0 ? "E" : "W"}
                   </span>
                 </td>
-                <td className="num">{r.meta.geomagLatitude.toFixed(1)}°</td>
+                <td className="num">{fmtNumber(r.meta.geomagLatitude, 1)}°</td>
                 <td className="num">
-                  {Math.abs(r.meta.longitude).toFixed(1)}°{r.meta.longitude >= 0 ? "E" : "W"}
+                  {fmtNumber(Math.abs(r.meta.longitude), 1)}°{r.meta.longitude >= 0 ? "E" : "W"}
                 </td>
                 <td className="num">{fmtSigned(r.value)} nT</td>
                 <td className="num">
@@ -340,7 +347,7 @@ export default function GroundSubstorm() {
         Vergleichsjahr {groundVal.year} wurden {fmtPct(groundVal.hitRate)} der AL-Onsets innerhalb
         von ±{groundVal.method.matchWindowMin} min erkannt
         ({groundVal.matchedAlOnsets}/{groundVal.alOnsetsEvaluable}), die Korrelation von IL und AL
-        ist {groundVal.correlationIlAl !== null ? groundVal.correlationIlAl.toFixed(2) : "–"}.
+        ist {groundVal.correlationIlAl !== null ? fmtNumber(groundVal.correlationIlAl, 2) : "–"}.
         Die Boden-Erkennung ist unabhängig von der Wahrscheinlichkeit aus dem Sonnenwind und
         ersetzt keine amtliche Warnung. Fenster: {fmtDateTime(new Date(analysis.startMs).toISOString())}{" "}
         bis {fmtDateTime(new Date(analysis.endMs).toISOString())} · geladen um{" "}

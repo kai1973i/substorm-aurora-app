@@ -556,8 +556,9 @@ export default function ValidationTab({
           </span>
         </div>
         <p className="muted">
-          v5-Modell der Onset-Kachel (LightGBM und XGBoost, je 100 Bäume, 99 Features aus 64
-          Basis- und 35 erweiterten Merkmalen mit 360-min-Kontext, Horizonte 15/30/60 min).
+          v5-Modell der Onset-Kachel (LightGBM und XGBoost, je nach Horizont 256 bis 300 Bäume,
+          99 Features aus 64 Basis- und 35 erweiterten Merkmalen mit 360-min-Kontext, Horizonte
+          15/30/60 min).
           Trainiert bis 2024-12-31 20:59 UTC, Early Stopping auf Validierung 2025, Refit auf
           Training + Validierung bis 2025-10-31 23:59 UTC. Kalibrierung{" "}
           (<code>{onsetHoldout.calibration.method}</code>, {onsetHoldout.calibration.windowDays}{" "}

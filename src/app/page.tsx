@@ -1821,8 +1821,9 @@ export default function Home() {
           </p>
           <ul className="tight">
             <li>
-              Zwei Modellfamilien (LightGBM, XGBoost) × drei Horizonte (15, 30, 60 min), je 100
-              Bäume. 99 kausale Features: 64 Basismerkmale (Statistik über 120 Minuten für Bt,
+              Zwei Modellfamilien (LightGBM, XGBoost) × drei Horizonte (15, 30, 60 min), je nach
+              Horizont 256 bis 300 Bäume. 99 kausale Features: 64 Basismerkmale (Statistik über
+              120 Minuten für Bt,
               Bx/By/Bz (GSM), vx (GSE), Dichte, Temperatur und Druck; Newell-, Epsilon- und
               VBs-Kopplungen über 30/60/120 min; Dipolneigung sowie UT- und Jahreszeit-Terme)
               plus 35 per Validierungs-Ablation ausgewählte erweiterte Merkmale (kurze Fenster,
@@ -2610,7 +2611,7 @@ export default function Home() {
             <li>
               Newell, P. T., &amp; Gjerloev, J. W. (2011). Evaluation of SuperMAG auroral electrojet
               indices as indicators of substorms and auroral power. <em>JGR</em> 116, A12211.{" "}
-              <a href="https://doi.org/10.1029/2011JA016863" target="_blank" rel="noreferrer">doi</a>
+              <a href="https://doi.org/10.1029/2011JA016779" target="_blank" rel="noreferrer">doi</a>
             </li>
             <li>
               Horton, W., et al. (2003). Substorm classification with the WINDMI model.{" "}

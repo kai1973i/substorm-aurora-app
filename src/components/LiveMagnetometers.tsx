@@ -36,6 +36,13 @@ function fmtDateTime(iso: string): string {
   );
 }
 
+function fmtNumber(x: number, digits: number): string {
+  return x.toLocaleString("de-DE", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
 function fmtSigned(x: number | null, digits = 1): string {
   if (x === null || !Number.isFinite(x)) return "–";
   const s = x.toLocaleString("de-DE", {
@@ -104,8 +111,8 @@ function NetworkPanel({
           <div className="station-head">
             <strong>{station.code}</strong>{" "}
             <span className="muted">
-              {station.name} · {station.latitude.toFixed(2)}°N,{" "}
-              {Math.abs(station.longitude).toFixed(2)}°{station.longitude >= 0 ? "E" : "W"}
+              {station.name} · {fmtNumber(station.latitude, 2)}°N,{" "}
+              {fmtNumber(Math.abs(station.longitude), 2)}°{station.longitude >= 0 ? "E" : "W"}
             </span>
           </div>
           {station.latest ? (

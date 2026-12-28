@@ -134,7 +134,7 @@ test("structured release notes categorize commit subjects, write sentences and a
   assert.deepEqual(notes[0], {
     text: "Aktivitätsverlauf mit AL-Prüfung.",
     category: "neu",
-    link: "?tab=live&sub=daten#aktivitaetsprognose",
+    link: "?tab=live&sub=daten#aktivitaetsverlauf",
   });
   assert.deepEqual(notes[1], {
     text: "Driftwächter korrigiert.",

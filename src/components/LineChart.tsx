@@ -40,6 +40,14 @@ function formatTick(t: number, mode: "hm" | "dm"): string {
   return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
+function formatAxisValue(v: number): string {
+  const digits = Math.abs(v) >= 100 ? 0 : 1;
+  return v.toLocaleString("de-DE", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
 export default function LineChart({
   times,
   series,
@@ -131,7 +139,7 @@ export default function LineChart({
                 className="axis-label"
                 style={hasRight ? { fill: leftColor } : undefined}
               >
-                {Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)}
+                {formatAxisValue(v)}
               </text>
             </g>
           );
@@ -149,7 +157,7 @@ export default function LineChart({
                   className="axis-label"
                   style={{ fill: rightColor }}
                 >
-                  {Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)}
+                  {formatAxisValue(v)}
                 </text>
               );
             })

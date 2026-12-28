@@ -82,6 +82,9 @@ export function appLinkHref(
 /** Suggests a deep link from scope and wording; undefined when no matching section is known. */
 export function releaseNoteLink(text: string, scope = ""): string | undefined {
   const haystack = `${scope} ${text}`.toLowerCase();
+  if (/verlauf/.test(haystack)) {
+    return "?tab=live&sub=daten#aktivitaetsverlauf";
+  }
   if (/aktivität|aktivitaets|activity|al\/ae|hinge|tail|prognose/.test(haystack)) {
     return "?tab=live&sub=daten#aktivitaetsprognose";
   }

@@ -275,7 +275,7 @@ export default function ActivityCheckPanel() {
       <h4>H=60-Tail-Abbildung: Mittelwert gegen oberen Tail</h4>
       <p className="muted">
         Nur H=60-Mittel (<code>{tail.model_name}</code>) nutzt die monotone Hinge-Abbildung{" "}
-        <code>{tail.formula}</code> mit Schwelle {tail.threshold_nt} nT und β {tail.beta.toFixed(8)}
+        <code>{tail.formula}</code> mit Schwelle {tail.threshold_nt} nT und β {fmt(tail.beta, 8)}{" "}
         (Fit im Kalibrierfenster {day(tail.calibration_period_utc[0])} bis{" "}
         {day(tail.calibration_period_utc[1])}, Ziel Top-Dezil-Bias{" "}
         {pct(tail.target_top_decile_bias_fraction)}). Keine Zeile wird auf 0 geklemmt
