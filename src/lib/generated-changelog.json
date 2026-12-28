@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.2.1",
+    "date": "2026-12-28",
+    "build": "c23f725",
+    "changes": [
+      "Doku: IMAP-Backup im README beschreiben."
+    ],
+    "notes": [
+      {
+        "text": "Doku: IMAP-Backup im README beschreiben.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "8.2.0",
     "date": "2026-12-28",
     "build": "8ba6317",
@@ -331,21 +345,6 @@
     "notes": [
       {
         "text": "Aktivitätsverlauf, Versionshinweise und Prüfdetails ergänzen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      }
-    ]
-  },
-  {
-    "version": "1.5.0",
-    "date": "2026-12-27",
-    "build": "8fa13ce",
-    "changes": [
-      "H=60-Tail-Abbildung ausliefern und Live-Domäne kennzeichnen."
-    ],
-    "notes": [
-      {
-        "text": "H=60-Tail-Abbildung ausliefern und Live-Domäne kennzeichnen.",
         "category": "verbessert",
         "link": "?tab=live&sub=daten#aktivitaetsprognose"
       }
