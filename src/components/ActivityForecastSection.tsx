@@ -22,6 +22,7 @@ import {
 import { ONSET_MAX_DATA_AGE_MINUTES, type OnsetModelLoadState } from "@/lib/substorm-onset";
 import { activityAmpelView } from "@/lib/activity-ampel";
 import ActivityHistoryCard from "@/components/ActivityHistoryCard";
+import { sourceDisplayName } from "@/lib/source-display";
 
 function fmtNt(value: number): string {
   if (!Number.isFinite(value)) return "–";
@@ -71,7 +72,7 @@ function fmtUtc(ms: number): string {
 }
 
 function sourceLabel(status: ActivityForecastStatus): string {
-  const base = `${status.source ?? "–"}${status.fallbackUsed ? " (Backup)" : ""}`;
+  const base = `${sourceDisplayName(status.source)}${status.fallbackUsed ? " (Backup)" : ""}`;
   const tags: string[] = [];
   if (status.imapBackupUsed && status.source !== "IMAP") {
     tags.push(`IMAP-Backup ${status.imapBackupRows ?? 0} min`);

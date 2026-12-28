@@ -160,6 +160,45 @@ test("activity borders use the same stage as both rendered scales", () => {
   }
 });
 
+test("live activity and onset tiles show SOLAR-1 and keep the backup markers", () => {
+  const activity = {
+    ...activityStatus("ok", 300),
+    source: "SOLAR1",
+    imapBackupUsed: true,
+    imapBackupRows: 12,
+    aceBackupUsed: false,
+    aceBackupRows: 0,
+  };
+  const [, activityHtml] = activityCards(activity);
+  assert.match(activityHtml, /SOLAR-1 · IMAP-Backup 12 min/);
+  assert.doesNotMatch(activityHtml, /SOLAR1/);
+
+  const onset = {
+    ...onsetStatus("ok", onsetPredictions("under")),
+    quality: {
+      issueMs,
+      lastEarthMinuteMs: issueMs - 60_000,
+      tailGapMinutes: 0,
+      rawRowsIn120minWindow: 120,
+      rawCoverage120: 1,
+      imfValidFrac120: 1,
+      plasmaValidFrac120: 1,
+      imfFilledFrac120: 0,
+      plasmaFilledFrac120: 0,
+      newellCov120: 1,
+      vbsCov120: 1,
+    },
+    source: "SOLAR1",
+    imapBackupUsed: true,
+    imapBackupRows: 12,
+    aceBackupUsed: false,
+    aceBackupRows: 0,
+  };
+  const [, onsetHtml] = onsetCards(onset);
+  assert.match(onsetHtml, /Quelle SOLAR-1 \(IMAP-Backup 12 min\)/);
+  assert.doesNotMatch(onsetHtml, /SOLAR1/);
+});
+
 test("activity cards stay neutral for unavailable or invalid stages", () => {
   for (const kind of ["loading", "model_error", "data_error", "stale", "incomplete"] as const) {
     // Even an accidentally retained prediction must not colour a non-ok card.

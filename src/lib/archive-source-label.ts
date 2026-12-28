@@ -1,14 +1,12 @@
 /** Labels for archived source values including IMAP/ACE backup markers. */
+import { sourceDisplayName } from "./source-display.ts";
+
+export { sourceDisplayName };
 
 export interface SourceBackupFlags {
   source: string | null;
   imapBackup?: boolean;
   aceBackup?: boolean;
-}
-
-/** Display name for archived source values; archive literals stay unchanged. */
-export function sourceDisplayName(source: string): string {
-  return source === "SOLAR1" ? "SOLAR-1" : source;
 }
 
 /** Combine the base source with explicit backup markers; never duplicate IMAP or ACE. */

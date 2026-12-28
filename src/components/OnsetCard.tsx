@@ -16,6 +16,7 @@ import {
   type OnsetSummary,
 } from "@/lib/substorm-onset-summary";
 import { ONSET_HORIZON_COLORS } from "@/lib/substorm-onset-series";
+import { sourceDisplayName } from "@/lib/source-display";
 import {
   ONSET_HOLDOUT,
   ONSET_HOLDOUT_MODEL_LABELS,
@@ -214,7 +215,7 @@ export default function OnsetCard({
     ok && status.issueMs !== null && q?.lastEarthMinuteMs != null
       ? `Ausgabezeit ${fmtUtc(status.issueMs)} (Erdzeit) · jüngste Erdzeit-Minute ${fmtUtc(
           q.lastEarthMinuteMs,
-        )} · Randlücke ${q.tailGapMinutes ?? 0} min · Quelle ${status.source}${
+        )} · Randlücke ${q.tailGapMinutes ?? 0} min · Quelle ${sourceDisplayName(status.source)}${
           sourceTags.length > 0 ? ` (${sourceTags.join(", ")})` : ""
         }`
       : null;
