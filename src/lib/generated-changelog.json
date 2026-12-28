@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.1.0",
+    "date": "2026-12-28",
+    "build": "e5e16dd",
+    "changes": [
+      "Doku: Wiki-Seiten in das PWA-Repo übernehmen."
+    ],
+    "notes": [
+      {
+        "text": "Doku: Wiki-Seiten in das PWA-Repo übernehmen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "8.0.0",
     "date": "2026-12-28",
     "build": "61f2ec5",
