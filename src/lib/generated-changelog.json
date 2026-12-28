@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.3.0",
+    "date": "2026-12-28",
+    "build": "ab72560",
+    "changes": [
+      "Sturmseiten: Kp-Angabe, AL-Minima und Onset-Bezug korrigieren."
+    ],
+    "notes": [
+      {
+        "text": "Sturmseiten: Kp-Angabe, AL-Minima und Onset-Bezug korrigieren.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "8.2.4",
     "date": "2026-12-28",
     "build": "1718519",
@@ -265,31 +279,6 @@
     "notes": [
       {
         "text": "Datenschutzerklärung nachziehen und Aktivitätshinweise an sichtbaren Tab binden.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      }
-    ]
-  },
-  {
-    "version": "4.0.0",
-    "date": "2026-12-27",
-    "build": "d6fd8aa",
-    "changes": [
-      "Diagramme der Beispiele auf schmalen Bildschirmen lesbar machen.",
-      "Beispiele an die heutige App anpassen und um G5 ergänzen.",
-      "Aktivitätsverlauf als Archivkachel in Daten & Modelle einführen."
-    ],
-    "notes": [
-      {
-        "text": "Diagramme der Beispiele auf schmalen Bildschirmen lesbar machen.",
-        "category": "verbessert"
-      },
-      {
-        "text": "Beispiele an die heutige App anpassen und um G5 ergänzen.",
-        "category": "verbessert"
-      },
-      {
-        "text": "Aktivitätsverlauf als Archivkachel in Daten & Modelle einführen.",
         "category": "verbessert",
         "link": "?tab=live&sub=daten#aktivitaetsprognose"
       }
