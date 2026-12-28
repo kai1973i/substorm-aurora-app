@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.2.0",
+    "date": "2026-12-28",
+    "build": "8ba6317",
+    "changes": [
+      "IMAP-Backup füllt Lücken von SOLAR-1 kenntlich."
+    ],
+    "notes": [
+      {
+        "text": "IMAP-Backup füllt Lücken von SOLAR-1 kenntlich.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "8.1.0",
     "date": "2026-12-28",
     "build": "e5e16dd",
