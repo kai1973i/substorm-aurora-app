@@ -3004,6 +3004,61 @@ html::after {
   line-height: 1.45;
 }
 
+/* Collapsible method and footnote texts in the overview. */
+.overview-fold {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.overview-fold > summary {
+  min-height: 40px;
+  padding: 8px 2px 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.overview-fold[open] > summary {
+  color: var(--text);
+}
+
+.overview-fold > p,
+.overview-fold > ul {
+  margin: 4px 0 2px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.overview-fold > ul {
+  padding-left: 18px;
+}
+
+.overview-fold .quick-note,
+.overview-fold .live-secondary-hint,
+.overview-fold .activity-summary-note,
+.overview-fold .onset-summary-note {
+  margin: 4px 0 2px;
+}
+
+.overview-fold-tight {
+  margin-top: 6px;
+  border-top-color: rgba(240, 179, 91, 0.3);
+}
+
+.overview-fold-tight > summary {
+  min-height: 34px;
+  padding: 4px 2px 2px;
+}
+
+.activity-watch-warn > p {
+  margin: 0;
+}
+
 /* Fixed outdoor bar: reachable on every tab, large targets for gloves. */
 .page {
   padding-bottom: 140px;

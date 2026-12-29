@@ -864,14 +864,20 @@ export default function Home() {
           siteGmLat={siteGmLat}
           siteLabel={siteMltLabel}
         />
-        <p className="muted" style={{ marginTop: 8 }}>
-          Statistisches Oval nach Feldstein-Starkov für die aktuelle Modell-Aktivität.
-          Nordhalbkugel, korrigierte geomagnetische Breite (MLAT) über magnetischer Ortszeit
-          (MLT, 0 = Mitternacht). MLT ist eine magnetische Ortszeit und keine UTC-Zeit; die
-          aktuelle UTC-Zeit steht oben. Standort-MLT und Standortpunkt nutzen eine
-          CGM-Näherung (Bezugsjahr 2025, 110 km) passend zum Oval; unter 20° N und auf der
-          Südhalbkugel gilt eine Dipol-Näherung. Die Südhalbkugel ist das Spiegelbild.
-        </p>
+        <details className="overview-fold">
+          <summary>
+            Methode und Koordinaten
+            <MaterialIcon name="expand_more" className="disclosure-icon" />
+          </summary>
+          <p className="muted">
+            Statistisches Oval nach Feldstein-Starkov für die aktuelle Modell-Aktivität.
+            Nordhalbkugel, korrigierte geomagnetische Breite (MLAT) über magnetischer Ortszeit
+            (MLT, 0 = Mitternacht). MLT ist eine magnetische Ortszeit und keine UTC-Zeit; die
+            aktuelle UTC-Zeit steht oben. Standort-MLT und Standortpunkt nutzen eine
+            CGM-Näherung (Bezugsjahr 2025, 110 km) passend zum Oval; unter 20° N und auf der
+            Südhalbkugel gilt eine Dipol-Näherung. Die Südhalbkugel ist das Spiegelbild.
+          </p>
+        </details>
       </div>
       <div className="card">
         <h3>Grenzen nach magnetischer Ortszeit</h3>
@@ -906,12 +912,18 @@ export default function Home() {
             : ""}
           .
         </p>
-        <p className="muted">
-          Das Oval zeigt die typische Lage für diese Aktivität. Nach einem Substurm-Onset dehnt
-          es sich aus. Der Substurm-Ausblick oben nennt die Wahrscheinlichkeit für das
-          60-Minuten-Fenster nach Ankunft des Sonnenwinds an der Erde. Lokale Sichtbarkeit
-          (Wolken, Tageslicht) ist darin nicht enthalten.
-        </p>
+        <details className="overview-fold">
+          <summary>
+            Hinweis zur Nutzung des Ovals
+            <MaterialIcon name="expand_more" className="disclosure-icon" />
+          </summary>
+          <p className="muted">
+            Das Oval zeigt die typische Lage für diese Aktivität. Nach einem Substurm-Onset dehnt
+            es sich aus. Der Substurm-Ausblick oben nennt die Wahrscheinlichkeit für das
+            60-Minuten-Fenster nach Ankunft des Sonnenwinds an der Erde. Lokale Sichtbarkeit
+            (Wolken, Tageslicht) ist darin nicht enthalten.
+          </p>
+        </details>
       </div>
     </div>
   ) : null;
@@ -1296,19 +1308,25 @@ export default function Home() {
                         <dt>Prognosefenster</dt>
                         <dd>{fmtWindow(outlook.start, outlook.end)}</dd>
                       </dl>
-                      <p className="muted" style={{ marginTop: 8 }}>
-                        Die Prozentzahl gilt für die 60 Minuten nach Ankunft des aktuellen
-                        Sonnenwinds an der Erde. Ein genauer Onset-Zeitpunkt lässt sich nicht
-                        vorhersagen. Das Modell erkennt Substürme irgendwo im Polarlichtoval,
-                        nicht an einem einzelnen Ort.
-                      </p>
-                      <p className="muted">
-                        Basisrate im Testzeitraum 2022–2024: {fmtNum(v.baseRate * 100, 1)} % pro 60 Minuten.
-                        Werte über 35 % sind deutlich erhöht. Die Schwelle ändert nur die
-                        Alarm-Einstufung, nicht die Wahrscheinlichkeit. Etwa 40 % der Substürme
-                        werden intern ausgelöst; dabei ist kein Auslöser im Sonnenwind erkennbar.
-                        Ihr genauer Zeitpunkt folgt nicht allein aus dem Sonnenwind.
-                      </p>
+                      <details className="overview-fold">
+                        <summary>
+                          Methode und Basisrate
+                          <MaterialIcon name="expand_more" className="disclosure-icon" />
+                        </summary>
+                        <p className="muted">
+                          Die Prozentzahl gilt für die 60 Minuten nach Ankunft des aktuellen
+                          Sonnenwinds an der Erde. Ein genauer Onset-Zeitpunkt lässt sich nicht
+                          vorhersagen. Das Modell erkennt Substürme irgendwo im Polarlichtoval,
+                          nicht an einem einzelnen Ort.
+                        </p>
+                        <p className="muted">
+                          Basisrate im Testzeitraum 2022–2024: {fmtNum(v.baseRate * 100, 1)} % pro 60 Minuten.
+                          Werte über 35 % sind deutlich erhöht. Die Schwelle ändert nur die
+                          Alarm-Einstufung, nicht die Wahrscheinlichkeit. Etwa 40 % der Substürme
+                          werden intern ausgelöst; dabei ist kein Auslöser im Sonnenwind erkennbar.
+                          Ihr genauer Zeitpunkt folgt nicht allein aus dem Sonnenwind.
+                        </p>
+                      </details>
                     </>
                   ) : (
                     <p className="muted">
@@ -1322,20 +1340,26 @@ export default function Home() {
 
                 {ovalSection}
 
-                <p className="muted live-secondary-hint">
-                  Hauptmodell für draußen ist das 60-Minuten-Modell 3.0.0. Die experimentelle
-                  Aktivitätsampel steht direkt unter dem Schnellstatus; die ausführliche
-                  Aktivitätskachel mit Daten und Modellen, weitere Diagramme und das zweite
-                  Modell (v5, Onset 15/30/60 min) stehen unter{" "}
-                  <button
-                    type="button"
-                    className="linklike"
-                    onClick={() => setLiveSubTab("daten")}
-                  >
-                    Daten &amp; Modelle
-                  </button>{" "}
-                  in den Details.
-                </p>
+                <details className="overview-fold">
+                  <summary>
+                    Weitere Details und Modellwahl
+                    <MaterialIcon name="expand_more" className="disclosure-icon" />
+                  </summary>
+                  <p className="muted live-secondary-hint">
+                    Hauptmodell für draußen ist das 60-Minuten-Modell 3.0.0. Die experimentelle
+                    Aktivitätsampel steht direkt unter dem Schnellstatus; die ausführliche
+                    Aktivitätskachel mit Daten und Modellen, weitere Diagramme und das zweite
+                    Modell (v5, Onset 15/30/60 min) stehen unter{" "}
+                    <button
+                      type="button"
+                      className="linklike"
+                      onClick={() => setLiveSubTab("daten")}
+                    >
+                      Daten &amp; Modelle
+                    </button>{" "}
+                    in den Details.
+                  </p>
+                </details>
               </div>
             ) : null}
 

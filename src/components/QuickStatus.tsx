@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/components/MaterialIcon";
 import type { LiveForecast } from "@/lib/live";
 import {
   QUICK_CLOUD_BLOCK_PCT,
@@ -379,13 +380,19 @@ export default function QuickStatus({
           {local.geoError}
         </p>
       ) : null}
-      <p className="quick-note">
-        Nur ein Hinweis, kein Warndienst. Hauptmodell: 60-Minuten-Modell 3.0.0, Quelle{" "}
-        {sourceLabel} (SOLAR-1 primär, IMAP-Backup gekennzeichnet, ACE als letzter Rückfall; je Bin genau eine Quelle), Schwelle{" "}
-        {fmtNum(status.effectiveThreshold * 100, 0)} %. Tendenz = Vergleich mit dem Modellwert
-        auf Daten von vor 60 Minuten. Wolken und Lücken: Open-Meteo. Oval-Lage: CGM-Näherung;
-        unter 20° N und auf der Südhalbkugel Dipol-Fallback (Südhalbkugel ohne Oval-Aussage).
-      </p>
+      <details className="overview-fold">
+        <summary>
+          Methode und Quellen
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
+        <p className="quick-note">
+          Nur ein Hinweis, kein Warndienst. Hauptmodell: 60-Minuten-Modell 3.0.0, Quelle{" "}
+          {sourceLabel} (SOLAR-1 primär, IMAP-Backup gekennzeichnet, ACE als letzter Rückfall; je Bin genau eine Quelle), Schwelle{" "}
+          {fmtNum(status.effectiveThreshold * 100, 0)} %. Tendenz = Vergleich mit dem Modellwert
+          auf Daten von vor 60 Minuten. Wolken und Lücken: Open-Meteo. Oval-Lage: CGM-Näherung;
+          unter 20° N und auf der Südhalbkugel Dipol-Fallback (Südhalbkugel ohne Oval-Aussage).
+        </p>
+      </details>
     </section>
   );
 }

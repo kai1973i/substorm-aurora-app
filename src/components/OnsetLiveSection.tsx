@@ -147,10 +147,16 @@ export function OnsetSummaryCard({
               })}
             </div>
           </div>
-          <p className="muted onset-summary-note">
-            Eigene Modellschwellen je Horizont und Modell; keine Mittelung ersetzt diese
-            Schwellen. Keine lokale Sichtvorhersage. Kein amtlicher Alarm.
-          </p>
+          <details className="overview-fold">
+            <summary>
+              Hinweise zur Lesart
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="muted onset-summary-note">
+              Eigene Modellschwellen je Horizont und Modell; keine Mittelung ersetzt diese
+              Schwellen. Keine lokale Sichtvorhersage. Kein amtlicher Alarm.
+            </p>
+          </details>
         </div>
       ) : (
         <div className="onset-body">

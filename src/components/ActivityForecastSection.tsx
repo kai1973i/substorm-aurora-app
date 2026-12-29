@@ -533,6 +533,13 @@ export default function ActivityForecastSection({
   );
 }
 
+/** Short label for the visible quality note and full text for the fold. */
+function splitActivityWatchFlag(flag: string): { short: string; detail: string | null } {
+  const sep = flag.indexOf(": ");
+  if (sep <= 0) return { short: flag, detail: null };
+  return { short: flag.slice(0, sep), detail: flag.slice(sep + 2) };
+}
+
 export interface ActivitySummaryCardProps {
   status: ActivityForecastStatus;
   modelState: OnsetModelLoadState;
@@ -556,6 +563,8 @@ export function ActivitySummaryCard({
   const stageId = ampel.stage;
   const stageInfo = ampel.stageInfo;
   const h60MeanNt = ampel.h60MeanNt;
+  const watchItems = ampel.watchFlags.map(splitActivityWatchFlag);
+  const watchDetails = ampel.watchFlags.filter((flag) => flag.includes(": "));
 
   return (
     <article
@@ -648,14 +657,36 @@ export function ActivitySummaryCard({
             </div>
           </div>
           {ampel.watchFlags.length > 0 ? (
-            <p className="muted activity-watch-warn" role="note" data-activity-watch>
-              <strong>Qualitätshinweis:</strong> {ampel.watchFlags.join(" · ")}.
-            </p>
+            <div className="muted activity-watch-warn" role="note" data-activity-watch>
+              <p>
+                <strong>Qualitätshinweis:</strong>{" "}
+                {watchItems.map((item) => item.short).join(" · ")}.
+              </p>
+              {watchDetails.length > 0 ? (
+                <details className="overview-fold overview-fold-tight">
+                  <summary>
+                    Erklärung zum Qualitätshinweis
+                    <MaterialIcon name="expand_more" className="disclosure-icon" />
+                  </summary>
+                  <ul>
+                    {watchDetails.map((flag) => (
+                      <li key={flag}>{flag}.</li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </div>
           ) : null}
-          <p className="muted activity-summary-note">
-            Experimentell, kein amtlicher Alarm und keine Wahrscheinlichkeit; keine Aussage zu
-            Polarlichtsichtbarkeit, Dunkelheit oder Wolken. Farbe nur mit Stufe und Wert lesen.
-          </p>
+          <details className="overview-fold">
+            <summary>
+              Hinweise zur Lesart
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="muted activity-summary-note">
+              Experimentell, kein amtlicher Alarm und keine Wahrscheinlichkeit; keine Aussage zu
+              Polarlichtsichtbarkeit, Dunkelheit oder Wolken. Farbe nur mit Stufe und Wert lesen.
+            </p>
+          </details>
         </div>
       ) : (
         <div className="onset-body">
