@@ -1,5 +1,19 @@
 [
   {
+    "version": "9.2.0",
+    "date": "2026-12-29",
+    "build": "8b31f53",
+    "changes": [
+      "Positivbucht-Index: 7-Tage-Historie beim ersten Laden füllen."
+    ],
+    "notes": [
+      {
+        "text": "Positivbucht-Index: 7-Tage-Historie beim ersten Laden füllen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "9.1.0",
     "date": "2026-12-29",
     "build": "45d9a3c",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "Strikte Quellenauswahl SOLAR-1/ACE für die Live-Vorhersage verwenden.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "5.0.0",
-    "date": "2026-12-28",
-    "build": "8ac6e46",
-    "changes": [
-      "Onset-Ampeln ergänzen und PWA-Verhalten stärken."
-    ],
-    "notes": [
-      {
-        "text": "Onset-Ampeln ergänzen und PWA-Verhalten stärken.",
         "category": "verbessert"
       }
     ]
