@@ -1,5 +1,20 @@
 [
   {
+    "version": "9.0.0",
+    "date": "2026-12-29",
+    "build": "c4e2931",
+    "changes": [
+      "Positivbucht-Index: 24-h-Kurve, Historie und Prüfdatei."
+    ],
+    "notes": [
+      {
+        "text": "Positivbucht-Index: 24-h-Kurve, Historie und Prüfdatei.",
+        "category": "verbessert",
+        "link": "?tab=pruefung#aktivitaetspruefung"
+      }
+    ]
+  },
+  {
     "version": "8.5.0",
     "date": "2026-12-29",
     "build": "aaba412",
@@ -265,21 +280,6 @@
         "text": "KI-Transparenz für Prognosemodelle und Entwicklung ergänzen Ein neuer Abschnitt in der Methodik, im README und im Wiki nennt die gelernten Prognosemodelle, grenzt sie von Physik- und Erfahrungsmodellen ab und weist auf die Entwicklung mit Hilfe eines Code-Agenten hin. Die Verantwortung bleibt beim Betreiber; zur Laufzeit wird kein KI-Dienst aufgerufen.",
         "category": "verbessert",
         "link": "?tab=live&sub=daten#aktivitaetsprognose"
-      }
-    ]
-  },
-  {
-    "version": "4.2.3",
-    "date": "2026-12-27",
-    "build": "fe95020",
-    "changes": [
-      "Prüf-Workflow für Pull Requests und main-Pushes ergänzen."
-    ],
-    "notes": [
-      {
-        "text": "Prüf-Workflow für Pull Requests und main-Pushes ergänzen.",
-        "category": "verbessert",
-        "link": "?tab=pruefung#aktivitaetspruefung"
       }
     ]
   }
