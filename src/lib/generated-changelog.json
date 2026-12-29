@@ -1,5 +1,19 @@
 [
   {
+    "version": "10.1.0",
+    "date": "2026-12-29",
+    "build": "b0ce575",
+    "changes": [
+      "Daten & Modelle: Tabellen und Erklärungen einklappen, mobile Bedienung verbessern."
+    ],
+    "notes": [
+      {
+        "text": "Daten & Modelle: Tabellen und Erklärungen einklappen, mobile Bedienung verbessern.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "10.0.0",
     "date": "2026-12-29",
     "build": "fd7352a",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "Doku: Wiki-Seiten in das PWA-Repo übernehmen.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "8.0.0",
-    "date": "2026-12-28",
-    "build": "61f2ec5",
-    "changes": [
-      "Phase 2: PWA-Repo mit Datenstand data-2026.12.28 aufbauen."
-    ],
-    "notes": [
-      {
-        "text": "Phase 2: PWA-Repo mit Datenstand data-2026.12.28 aufbauen.",
         "category": "verbessert"
       }
     ]
