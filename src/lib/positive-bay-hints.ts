@@ -12,7 +12,8 @@
  *    also when the ring confirms it only about 30 minutes later.
  *
  * The card loads the UTC day window once (180 minutes margin for the baseline) and
- * then recent 6-hour windows. Nothing is stored on the device.
+ * then a 26-hour window for the 24-hour chart. Event history and the last valid
+ * display state are kept locally by the card (see positive-bay-store.ts).
  */
 import {
   analyzeRing,

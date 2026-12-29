@@ -8,10 +8,14 @@ import {
   checkPositiveBayEvents,
   fetchPositiveBay,
   isNightSector,
+  nextNightSectorStartMs,
+  nightSectorStations,
   POSITIVE_BAY_ACTIVE_MINUTES,
-  POSITIVE_BAY_DISPLAY_MINUTES,
+  POSITIVE_BAY_CHART_MINUTES,
+  POSITIVE_BAY_EVENT_MIN_STATIONS,
   POSITIVE_BAY_HINT_FINALIZE_MINUTES,
   POSITIVE_BAY_HINT_LOOKBACK_MINUTES,
+  POSITIVE_BAY_LONG_WINDOW_MINUTES,
   POSITIVE_BAY_STATIONS,
   POSITIVE_BAY_THRESHOLD_NT,
   POSITIVE_BAY_VALIDATION,
@@ -23,6 +27,7 @@ import {
   utcDayStartMs,
   type PositiveBayAnalysis,
   type PositiveBayData,
+  type PositiveBayEventDetail,
   type PositiveBayHint,
   type PositiveBayState,
 } from "@/lib/positive-bay";
@@ -31,6 +36,14 @@ import {
   loadOnsetForecastHints,
   positiveBayDayWindowMinutes,
 } from "@/lib/positive-bay-hints";
+import {
+  mergePositiveBayHistory,
+  readPositiveBayStored,
+  writePositiveBayStored,
+  type PositiveBayHistoryEvent,
+  type PositiveBaySnapshot,
+  type PositiveBayStored,
+} from "@/lib/positive-bay-store";
 import { ONSET_ARCHIVE_SERIES } from "@/lib/substorm-onset-archive";
 import { ONSET_HOLDOUT, type OnsetHoldoutHorizon } from "@/lib/substorm-onset-holdout";
 
@@ -75,6 +88,18 @@ function fmtClock(ms: number | null): string {
   if (ms === null || !Number.isFinite(ms)) return "–";
   return (
     new Date(ms).toLocaleTimeString("de-DE", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    }) + " UTC"
+  );
+}
+
+function fmtDayClock(ms: number): string {
+  return (
+    new Date(ms).toLocaleString("de-DE", {
+      day: "2-digit",
+      month: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
       timeZone: "UTC",
@@ -131,16 +156,31 @@ function fmtHint(hint: PositiveBayHint): string {
   return `Boden-Onset ${fmtClock(hint.time)}`;
 }
 
+function fmtMinutes(minutes: number): string {
+  const rounded = Math.max(0, Math.round(minutes));
+  return `${rounded} min`;
+}
+
+function nextNightInfo(now: number) {
+  const notNight = POSITIVE_BAY_STATIONS.filter((s) => !isNightSector(s.longitude, now))
+    .map((s) => ({ station: s, at: nextNightSectorStartMs(s.longitude, now) }))
+    .sort((a, b) => a.at - b.at);
+  return notNight;
+}
+
 export default function PositiveBayIndex() {
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dayEvents, setDayEvents] = useState<number[]>([]);
   const [hints, setHints] = useState<HintsState>(EMPTY_HINTS);
+  const [history, setHistory] = useState<PositiveBayHistoryEvent[]>([]);
+  const [cached, setCached] = useState<PositiveBaySnapshot | null>(null);
   const dayKeyRef = useRef<string | null>(null);
   const dayEventsRef = useRef<number[]>([]);
   const dayLoadedRef = useRef(false);
   const hintsRef = useRef<HintsState>(EMPTY_HINTS);
+  const storedRef = useRef<PositiveBayStored>({ version: 1, events: [], snapshot: null });
 
   const load = useCallback(async (fullDay = false) => {
     setLoading(true);
@@ -152,46 +192,80 @@ export default function PositiveBayIndex() {
       const dayChanged = dayKeyRef.current !== today;
       if (dayChanged) {
         dayKeyRef.current = today;
-        dayEventsRef.current = [];
         dayLoadedRef.current = false;
         hintsRef.current = { ...EMPTY_HINTS };
-        setDayEvents([]);
         setHints(hintsRef.current);
       }
 
       const loadDay = fullDay || dayChanged || !dayLoadedRef.current;
       const dayMinutes = positiveBayDayWindowMinutes(now);
-      const data = await fetchPositiveBay(
-        now,
-        loadDay ? dayMinutes : POSITIVE_BAY_WINDOW_MINUTES,
-      );
+      const windowMinutes = loadDay
+        ? Math.max(dayMinutes, POSITIVE_BAY_LONG_WINDOW_MINUTES)
+        : POSITIVE_BAY_LONG_WINDOW_MINUTES;
+      let data = await fetchPositiveBay(now, windowMinutes);
       if (data.series.length === 0) {
         throw new Error("Keine Station liefert Daten.");
       }
-      const analysis = analyzePositiveBay(data.series, now, POSITIVE_BAY_WINDOW_MINUTES);
-      setResult({ data, analysis, state: positiveBayState(analysis, now), now });
-
-      const merge = (events: number[]) => {
-        const known = new Set(dayEventsRef.current);
-        let changed = false;
-        for (const t of events) {
-          if (t >= todayStart && !known.has(t)) {
-            known.add(t);
-            changed = true;
-          }
+      // Retry only the failed stations once instead of reloading all stations.
+      if (data.failed.length > 0 && data.failed.length < POSITIVE_BAY_STATIONS.length) {
+        const failedCodes = data.failed.map((f) => f.code);
+        await new Promise((resolve) => window.setTimeout(resolve, 800));
+        const retry = await fetchPositiveBay(now, windowMinutes, failedCodes);
+        if (retry.series.length > 0) {
+          const byCode = new Map(data.series.map((s) => [s.code, s]));
+          for (const s of retry.series) byCode.set(s.code, s);
+          data = {
+            fetchedAt: new Date().toISOString(),
+            series: [...byCode.values()],
+            failed: retry.failed,
+          };
         }
-        if (changed) {
-          const merged = [...known].sort((a, b) => a - b);
-          dayEventsRef.current = merged;
-          setDayEvents(merged);
-        }
-      };
-      merge(analysis.events);
-      if (loadDay) {
-        const dayAnalysis = analyzePositiveBay(data.series, now, dayMinutes);
-        merge(dayAnalysis.events);
-        dayLoadedRef.current = true;
       }
+      const analysis = analyzePositiveBay(data.series, now, windowMinutes);
+      const state = positiveBayState(analysis, now);
+      setResult({ data, analysis, state, now });
+
+      // Keep a 7-day event history in localStorage and merge the current window.
+      const incoming: PositiveBayHistoryEvent[] = analysis.eventDetails.map((d) => ({
+        time: d.time,
+        peakNt: d.peakNt,
+        strongStations: d.strongStations,
+        nightStations: d.nightStations,
+      }));
+      const historyMerged = mergePositiveBayHistory(
+        storedRef.current.events,
+        incoming,
+        now,
+      );
+      const todayEvents = historyMerged
+        .filter((e) => e.time >= todayStart && e.time <= now)
+        .map((e) => e.time);
+      dayEventsRef.current = todayEvents;
+      setDayEvents(todayEvents);
+      setHistory(historyMerged);
+
+      const chartFrom = Math.max(0, analysis.times.length - POSITIVE_BAY_CHART_MINUTES);
+      const snapshot: PositiveBaySnapshot = {
+        savedAt: now,
+        fetchedAt: data.fetchedAt,
+        indexNow: state.indexNow,
+        indexTime: state.indexTime,
+        peakStation: state.peakStation,
+        stationCountNow: state.stationCountNow,
+        strongStationCountNow: state.strongStationCountNow,
+        elevated: state.elevated,
+        active: state.active,
+        lastEvent: state.lastEvent,
+        eventAgeMinutes: state.eventAgeMinutes,
+        chartTimes: analysis.times.slice(chartFrom),
+        chartIndex: analysis.index.slice(chartFrom),
+        analysisStartMs: analysis.startMs,
+        analysisEndMs: analysis.endMs,
+      };
+      storedRef.current = { version: 1, events: historyMerged, snapshot };
+      writePositiveBayStored(storedRef.current);
+      setCached(snapshot);
+      if (loadDay) dayLoadedRef.current = true;
 
       // Check today's events while any result is still open. A found hint is final;
       // otherwise both sources and 30 minutes of age are required.
@@ -244,6 +318,10 @@ export default function PositiveBayIndex() {
   }, []);
 
   useEffect(() => {
+    const stored = readPositiveBayStored();
+    storedRef.current = stored;
+    setHistory(stored.events);
+    setCached(stored.snapshot);
     void load(true);
     const timer = window.setInterval(() => {
       void load(false);
@@ -254,7 +332,7 @@ export default function PositiveBayIndex() {
   const shown = useMemo(() => {
     if (!result) return null;
     const a = result.analysis;
-    const from = Math.max(0, a.times.length - POSITIVE_BAY_DISPLAY_MINUTES);
+    const from = Math.max(0, a.times.length - POSITIVE_BAY_CHART_MINUTES);
     return {
       times: a.times.slice(from),
       index: a.index.slice(from),
@@ -276,12 +354,16 @@ export default function PositiveBayIndex() {
         }
       }
       const time = idx >= 0 ? analysis.times[idx] : null;
+      const nightNow = isNightSector(meta.longitude, analysis.endMs);
+      const nextStart = nightNow ? null : nextNightSectorStartMs(meta.longitude, now);
       return {
         meta,
         value: idx >= 0 && d ? d[idx] : null,
         time,
         ageMin: time !== null ? (now - time) / 60_000 : null,
-        nightNow: isNightSector(meta.longitude, analysis.endMs),
+        nightNow,
+        nextStart,
+        nightInMin: nextStart !== null ? (nextStart - now) / 60_000 : null,
       };
     });
   }, [result]);
@@ -301,13 +383,103 @@ export default function PositiveBayIndex() {
     return summarizePositiveBayDay(checks, result.now);
   }, [checks, result]);
 
-  if (error && !result) {
+  if (error && !result && !cached) {
     return (
       <div className="card" style={{ marginTop: 14 }}>
         <h3>Positivbucht-Index: unabhängige Gegenprobe</h3>
         <div className="alert error">
           Positivbucht-Daten konnten nicht geladen werden: {error}
         </div>
+      </div>
+    );
+  }
+
+  if (!result && cached) {
+    const peakMeta =
+      cached.peakStation !== null
+        ? POSITIVE_BAY_STATIONS.find((s) => s.code === cached.peakStation) ?? null
+        : null;
+    const cachedAgeMin =
+      cached.indexTime !== null ? Math.max(0, (cached.savedAt - cached.indexTime) / 60_000) : null;
+    return (
+      <div className="card" style={{ marginTop: 14 }} data-pbi-cached>
+        <h3>Positivbucht-Index: unabhängige Gegenprobe</h3>
+        {error ? (
+          <div className="alert warn" style={{ marginTop: 8 }}>
+            Aktualisierung fehlgeschlagen: {error}. Angezeigt wird der zuletzt gespeicherte Stand.
+          </div>
+        ) : (
+          <div className="alert" style={{ marginTop: 8 }}>
+            Zuletzt gültiger Stand aus dem Browser-Speicher ({fmtDayClock(cached.savedAt)}).
+            Aktuelle Daten werden geladen …
+          </div>
+        )}
+        <div className="grid grid-2" style={{ marginTop: 10 }}>
+          <div>
+            <div className="card-label">Index (gespeicherter Stand)</div>
+            <div className="big">
+              {fmtSigned(cached.indexNow)} <small>nT</small>
+            </div>
+            <dl className="kv" style={{ marginTop: 8 }}>
+              <dt>Stand</dt>
+              <dd>
+                {fmtClock(cached.indexTime)}
+                {cachedAgeMin !== null && cachedAgeMin > 5
+                  ? ` (${Math.round(cachedAgeMin)} min alt beim Speichern)`
+                  : ""}
+              </dd>
+              <dt>Stärkste Station</dt>
+              <dd>
+                {cached.peakStation !== null
+                  ? peakMeta
+                    ? `${cached.peakStation} (${peakMeta.name})`
+                    : cached.peakStation
+                  : "–"}
+              </dd>
+              <dt>Stationen im Index</dt>
+              <dd>{cached.stationCountNow} (im Nachtsektor)</dd>
+              <dt>Stationen ≥ Schwelle</dt>
+              <dd>{cached.strongStationCountNow}</dd>
+              <dt>Letztes Ereignis</dt>
+              <dd>{cached.lastEvent !== null ? fmtClock(cached.lastEvent) : "–"}</dd>
+            </dl>
+          </div>
+          <div>
+            <div className="card-label">Ereignisse der letzten 7 Tage</div>
+            {history.length === 0 ? (
+              <p className="muted">Noch keine gespeicherten Ereignisse.</p>
+            ) : (
+              <ul className="tight" style={{ marginTop: 4 }}>
+                {[...history].reverse().slice(0, 12).map((e) => (
+                  <li key={e.time}>
+                    <strong>{fmtDayClock(e.time)}</strong> — Spitze {fmtSigned(e.peakNt)} nT,{" "}
+                    {e.strongStations} Stationen ≥ {POSITIVE_BAY_THRESHOLD_NT} nT
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+        <div style={{ marginTop: 10 }}>
+          <LineChart
+            times={cached.chartTimes}
+            timeMode="dm"
+            unit="nT"
+            height={230}
+            ariaLabel="Positivbucht-Index der letzten 24 Stunden (gespeicherter Stand)"
+            series={[
+              {
+                name: `Positivbucht-Index (nT), größtes ΔX im Nachtsektor; Schwelle ${POSITIVE_BAY_THRESHOLD_NT} nT`,
+                color: "var(--warn)",
+                values: cached.chartIndex,
+              },
+            ]}
+          />
+        </div>
+        <p className="muted" style={{ marginTop: 8 }}>
+          Gespeichert bis zum Laden der aktuellen Werte; Einträge bleiben lokal im Browser und
+          werden nach 7 Tagen entfernt.
+        </p>
       </div>
     );
   }
@@ -323,6 +495,10 @@ export default function PositiveBayIndex() {
 
   const { analysis, state, data } = result;
   const stale = state.ageMinutes === null || state.ageMinutes > STALE_MINUTES;
+  const nightNow = nightSectorStations(analysis.endMs);
+  const upcoming = nextNightInfo(result.now);
+  const nextStation = upcoming[0] ?? null;
+  const staleUnavailable = state.indexTime === null || state.stationCountNow === 0;
   const peakMeta =
     state.peakStation !== null
       ? POSITIVE_BAY_STATIONS.find((s) => s.code === state.peakStation) ?? null
@@ -339,17 +515,18 @@ export default function PositiveBayIndex() {
       ? Math.max(0, Math.round((state.indexTime - lastEvent) / 60_000))
       : null;
   const failed = data.failed;
+  const eventById = new Map<number, PositiveBayEventDetail>();
+  for (const d of analysis.eventDetails) eventById.set(d.time, d);
 
   return (
-    <div className="card" style={{ marginTop: 14 }}>
+    <div className="card" id="positivbucht" style={{ marginTop: 14 }}>
       <div className="section-head" style={{ marginBottom: 4 }}>
         <div>
           <h3>Positivbucht-Index: unabhängige Gegenprobe</h3>
           <p className="muted" style={{ margin: 0 }}>
-            Sechs INTERMAGNET-Stationen in mittleren Breiten. Ein positiver Magnetfeld-Ausschlag
-            nahe lokaler Mitternacht (21–03 Uhr Ortszeit) zeigt einen Substurm am Boden an –
-            etwa 10–20 Minuten nach einem AL-Onset. Der Index nutzt keinen Sonnenwind und kein
-            Modell.
+            INTERMAGNET-Stationen in mittleren Breiten. Ein positiver Magnetfeld-Ausschlag nahe
+            lokaler Mitternacht (20–04 Uhr Ortszeit) zeigt einen Substurm am Boden an – etwa
+            10–20 Minuten nach einem AL-Onset. Der Index nutzt keinen Sonnenwind und kein Modell.
           </p>
         </div>
         <button
@@ -369,7 +546,22 @@ export default function PositiveBayIndex() {
         </div>
       ) : null}
 
-      {stale ? (
+      {stale && nightNow.length === 0 ? (
+        <div className="alert warn">
+          <strong>Keine Station im Nachtsektor.</strong> Der Nachtsektor (20–04 Uhr Ortszeit)
+          umfasst gerade keine der Stationen.{" "}
+          {nextStation
+            ? `Nächste Station: ${nextStation.station.code} ab ${fmtClock(nextStation.at)} (in ${fmtMinutes(
+                (nextStation.at - result.now) / MINUTE_MS,
+              )}).`
+            : ""}{" "}
+          {state.indexTime !== null
+            ? `Letzter gültiger Index: ${fmtSigned(state.indexNow)} nT (${fmtClock(
+                state.indexTime,
+              )}, ${Math.round(state.ageMinutes ?? 0)} min alt).`
+            : ""}
+        </div>
+      ) : stale ? (
         <div className="alert warn">
           <strong>Keine aktuellen Positivbucht-Daten.</strong>{" "}
           {state.indexTime !== null
@@ -379,14 +571,16 @@ export default function PositiveBayIndex() {
                 state.peakStation ? `, stärkste Station ${state.peakStation}` : ""
               }.`
             : "Im Analysefenster gibt es keinen gültigen Index."}{" "}
-          In dieser Zeit liegt keine Station im Nachtsektor oder die Stationen melden verspätet.
+          Stationen im Nachtsektor: {nightNow.map((s) => s.code).join(", ")}. Sie melden
+          verspätet oder eine Station liefert gerade keine gültigen Werte.
         </div>
       ) : state.elevated ? (
         <div className="alert warn">
           <strong>Positivbucht aktiv.</strong> Der Index liegt bei {fmtSigned(state.indexNow)} nT
           {state.peakStation ? ` (stärkste Station ${state.peakStation})` : ""} und damit über
-          der Schwelle von {POSITIVE_BAY_THRESHOLD_NT} nT. Das ist eine nachträgliche
-          Bestätigung eines Substurms, keine Vorhersage.
+          der Schwelle von {POSITIVE_BAY_THRESHOLD_NT} nT ({state.strongStationCountNow}{" "}
+          {state.strongStationCountNow === 1 ? "Station" : "Stationen"} über der Schwelle). Das
+          ist eine nachträgliche Bestätigung eines Substurms, keine Vorhersage.
         </div>
       ) : state.active ? (
         <div className="alert warn">
@@ -421,10 +615,26 @@ export default function PositiveBayIndex() {
             <dt>Stärkste Station</dt>
             <dd>{peakLabel}</dd>
             <dt>Stationen im Index</dt>
+            <dd>{state.stationCountNow} (im Nachtsektor)</dd>
+            <dt>Stationen ≥ {POSITIVE_BAY_THRESHOLD_NT} nT</dt>
             <dd>
-              {state.stationCountNow} (im Nachtsektor)
+              {state.strongStationCountNow}
+              {POSITIVE_BAY_EVENT_MIN_STATIONS > 1
+                ? ` (Ereignis ab ${POSITIVE_BAY_EVENT_MIN_STATIONS} Stationen)`
+                : ""}
             </dd>
-            <dt>Ereignisse im Analysefenster (6 h)</dt>
+            <dt>Nachtsektor jetzt</dt>
+            <dd>
+              {nightNow.length > 0
+                ? nightNow.map((s) => s.code).join(", ")
+                : "keine Station"}
+              {nextStation
+                ? ` · nächste: ${nextStation.station.code} in ${fmtMinutes(
+                    (nextStation.at - result.now) / MINUTE_MS,
+                  )}`
+                : ""}
+            </dd>
+            <dt>Ereignisse im Analysefenster (26 h)</dt>
             <dd>{analysis.events.length}</dd>
             <dt>Letztes Ereignis</dt>
             <dd>
@@ -432,7 +642,12 @@ export default function PositiveBayIndex() {
               {lastEventAge !== null ? ` (vor ${lastEventAge} min)` : ""}
             </dd>
             <dt>Schwelle</dt>
-            <dd>{POSITIVE_BAY_THRESHOLD_NT} nT, 30 min Sperrzeit</dd>
+            <dd>
+              {POSITIVE_BAY_THRESHOLD_NT} nT, 30 min Sperrzeit
+              {POSITIVE_BAY_EVENT_MIN_STATIONS > 1
+                ? `, mindestens ${POSITIVE_BAY_EVENT_MIN_STATIONS} Stationen`
+                : ""}
+            </dd>
           </dl>
         </div>
         <div>
@@ -453,25 +668,35 @@ export default function PositiveBayIndex() {
             </p>
           ) : (
             <ul className="tight" style={{ marginTop: 4 }} data-pbi-event-checks>
-              {[...checks].reverse().map((c) => (
-                <li key={c.eventTime}>
-                  <strong>{fmtClock(c.eventTime)}</strong>{" "}
-                  <span className="muted">
-                    (vor {Math.max(0, Math.round((result.now - c.eventTime) / 60_000))} min)
-                  </span>
-                  {" — "}
-                  {c.status === "matched" ? (
-                    <strong>bestätigt Vorhersage</strong>
-                  ) : c.status === "unmatched" ? (
-                    <span>ohne Vorhersage</span>
-                  ) : (
-                    <span>Prüfung läuft</span>
-                  )}
-                  {c.hints.length > 0 ? (
-                    <div className="muted">{c.hints.map(fmtHint).join(" · ")}</div>
-                  ) : null}
-                </li>
-              ))}
+              {[...checks].reverse().map((c) => {
+                const detail = eventById.get(c.eventTime);
+                return (
+                  <li key={c.eventTime}>
+                    <strong>{fmtClock(c.eventTime)}</strong>{" "}
+                    <span className="muted">
+                      (vor {Math.max(0, Math.round((result.now - c.eventTime) / 60_000))} min)
+                    </span>
+                    {" — "}
+                    {c.status === "matched" ? (
+                      <strong>bestätigt Vorhersage</strong>
+                    ) : c.status === "unmatched" ? (
+                      <span>ohne Vorhersage</span>
+                    ) : (
+                      <span>Prüfung läuft</span>
+                    )}
+                    {detail ? (
+                      <div className="muted">
+                        Spitze {fmtSigned(detail.peakNt)} nT · {detail.strongStations}{" "}
+                        {detail.strongStations === 1 ? "Station" : "Stationen"} ≥{" "}
+                        {POSITIVE_BAY_THRESHOLD_NT} nT · {detail.nightStations} im Nachtsektor
+                      </div>
+                    ) : null}
+                    {c.hints.length > 0 ? (
+                      <div className="muted">{c.hints.map(fmtHint).join(" · ")}</div>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {hints.onsetError || hints.groundError ? (
@@ -492,18 +717,41 @@ export default function PositiveBayIndex() {
             Ring-Onset, gezählt mit dem Zeitpunkt des Onsets. Ein Ergebnis ist endgültig,
             sobald beide Quellen vorliegen und das Ereignis mindestens{" "}
             {POSITIVE_BAY_HINT_FINALIZE_MINUTES} min alt ist. Die Tageszählung gilt für den
-            laufenden UTC-Tag und wird nicht gespeichert.
+            laufenden UTC-Tag.
           </p>
+          <div style={{ marginTop: 10 }}>
+            <div className="card-label">Ereignisse der letzten 7 Tage (lokal gespeichert)</div>
+            {history.length === 0 ? (
+              <p className="muted" style={{ marginTop: 4 }}>
+                Noch keine gespeicherten Ereignisse.
+              </p>
+            ) : (
+              <ul className="tight" style={{ marginTop: 4 }} data-pbi-history>
+                {[...history].reverse().map((e) => (
+                  <li key={e.time}>
+                    <strong>{fmtDayClock(e.time)}</strong> — Spitze {fmtSigned(e.peakNt)} nT,{" "}
+                    {e.strongStations} {e.strongStations === 1 ? "Station" : "Stationen"} ≥{" "}
+                    {POSITIVE_BAY_THRESHOLD_NT} nT ({e.nightStations} im Nachtsektor)
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="muted" style={{ marginTop: 6, marginBottom: 0 }}>
+              Gespeichert nur in diesem Browser (Schlüssel substorm-positive-bay-v1), höchstens
+              7 Tage. Der zuletzt gültige Stand wird ebenfalls dort gehalten, damit die Kachel
+              beim Neuladen sofort etwas zeigt.
+            </p>
+          </div>
         </div>
       </div>
 
       <div style={{ marginTop: 10 }}>
         <LineChart
           times={shown.times}
-          timeMode="hm"
+          timeMode="dm"
           unit="nT"
           height={230}
-          ariaLabel="Positivbucht-Index der letzten drei Stunden"
+          ariaLabel="Positivbucht-Index der letzten 24 Stunden"
           series={[
             {
               name: `Positivbucht-Index (nT), größtes ΔX im Nachtsektor; Schwelle ${POSITIVE_BAY_THRESHOLD_NT} nT`,
@@ -520,7 +768,7 @@ export default function PositiveBayIndex() {
             <tr>
               <th>Station</th>
               <th className="num">ΔX zuletzt</th>
-              <th className="num">Nachtsektor (21–03)</th>
+              <th className="num">Nachtsektor (20–04)</th>
               <th className="num">Stand</th>
             </tr>
           </thead>
@@ -534,7 +782,13 @@ export default function PositiveBayIndex() {
                   </span>
                 </td>
                 <td className="num">{fmtSigned(r.value)} nT</td>
-                <td className="num">{r.nightNow ? "ja" : "nein"}</td>
+                <td className="num">
+                  {r.nightNow
+                    ? "ja"
+                    : r.nextStart !== null
+                      ? `ab ${fmtClock(r.nextStart)} (in ${fmtMinutes(r.nightInMin ?? 0)})`
+                      : "nein"}
+                </td>
                 <td className="num">
                   {r.time !== null
                     ? `${fmtClock(r.time)}${
@@ -553,11 +807,15 @@ export default function PositiveBayIndex() {
       <p className="muted" style={{ marginTop: 8 }}>
         ΔX = X (Nordkomponente) minus Median der 2 Stunden [−120, −60] min vor dem jeweiligen
         Zeitpunkt (mindestens 30 gültige Werte). Index = größtes ΔX der Stationen im
-        Nachtsektor (lokale Zeit 21–03 Uhr, Näherung aus der Länge; mindestens eine Station
-        nötig). Ereignis = neuer Anstieg über {POSITIVE_BAY_THRESHOLD_NT} nT mit 30 min
-        Sperrzeit; aktiv bis {POSITIVE_BAY_ACTIVE_MINUTES} min nach dem Ereignis oder bei
-        mindestens {POSITIVE_BAY_THRESHOLD_NT} nT. Daten: INTERMAGNET „best-avail“ 1-min-Werte
-        (xyzf) über BGS GIN/HAPI, vorläufig, Quellenangabe erforderlich. Offline-Prüfung{" "}
+        Nachtsektor (lokale Zeit 20–04 Uhr, Näherung aus der Länge; mindestens eine Station mit
+        gültigem Wert nötig). Ereignis = neuer Anstieg über {POSITIVE_BAY_THRESHOLD_NT} nT mit
+        30 min Sperrzeit{""}
+        {POSITIVE_BAY_EVENT_MIN_STATIONS > 1
+          ? ` und mindestens ${POSITIVE_BAY_EVENT_MIN_STATIONS} Stationen über der Schwelle`
+          : ""}
+        ; aktiv bis {POSITIVE_BAY_ACTIVE_MINUTES} min nach dem Ereignis oder bei mindestens{" "}
+        {POSITIVE_BAY_THRESHOLD_NT} nT. Daten: INTERMAGNET „best-avail“ 1-min-Werte (xyzf) über
+        BGS GIN/HAPI, vorläufig, Quellenangabe erforderlich. Offline-Prüfung{" "}
         {VALIDATION.period} (vor dem Testfenster, {VALIDATION.alOnsets} AL-Onsets): Bei{" "}
         {VALIDATION.thresholdNt} nT bestätigt der Index {fmtPct(VALIDATION.confirmedShare)} der
         Onsets; {fmtPct(VALIDATION.controlMinuteShare)} der Kontrollminuten liegen darüber.
@@ -566,8 +824,9 @@ export default function PositiveBayIndex() {
         /Tag, davon {fmtPct(VALIDATION.eventMatchShare)} mit AL-Onset-Bezug (
         {fmtNumber(VALIDATION.unmatchedEventsPerDay, 2)}/Tag ohne). Der Index fließt in kein
         Modell ein. Für den Live-Abgleich lädt die Kachel bei Tagesereignissen zusätzlich das
-        Onset-Archiv (Branch onset-log) und den Boden-Ring (sieben Stationen).
-        Fenster: {fmtDateTime(new Date(analysis.startMs).toISOString())} bis{" "}
+        Onset-Archiv (Branch onset-log) und den Boden-Ring (sieben Stationen). Fehlgeschlagene
+        Stationen werden einzeln erneut abgerufen. Fenster:{" "}
+        {fmtDateTime(new Date(analysis.startMs).toISOString())} bis{" "}
         {fmtDateTime(new Date(analysis.endMs).toISOString())} · geladen um{" "}
         {fmtDateTime(data.fetchedAt)}.
         {failed.length > 0

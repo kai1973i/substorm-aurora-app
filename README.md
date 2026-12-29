@@ -7,7 +7,7 @@ Substurm-Onsets aus Solarwind-Daten und einer experimentellen Aktivitätsprognos
 
 **Kein operationeller Warndienst.** Die App ist eine Forschungs- und Demonstrationsanwendung.
 
-Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2027.01.03` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
+Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2027.01.04` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
 
 ## Starten
 
@@ -263,18 +263,25 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      Test 2016 gegen AL-Onsets: 47,4 % innerhalb ±15 min erkannt, Korrelation IL–AL 0,74
      (Details unten und in [VALIDATION.md](VALIDATION.md)). Unabhängig vom Wahrscheinlichkeitsmodell.
    - **Positivbucht-Index** unter „Daten & Modelle“ (unabhängige Gegenprobe, kein Prognosemodell):
-     sechs INTERMAGNET-Stationen in mittleren Breiten (NGK, DOU, FRD, BOU, KAK, CNB),
+     sieben INTERMAGNET-Stationen in mittleren Breiten (NGK, DOU, FRD, BOU, KAK, CNB, HON),
      ΔX gegen den Median von [t − 120, t − 60] min, Index = größtes ΔX im Nachtsektor
-     (21–03 Uhr Ortszeit), Ereignis ab 15 nT mit 30 min Sperrzeit. Offline-Prüfung Mai–Okt
-     2026/2025: 39,7 %/44,1 % der AL-Onsets bestätigt, 4,35 %/7,24 % der Kontrollminuten,
-     Median-Lag 17/15 min. Dazu prüft die Kachel jedes Ereignis gegen die App: festes
-     Trefferfenster [Ereignis − 30 min, Ereignis] UTC (beide Ränder eingeschlossen, keine
-     späteren Hinweise). Onset-Vorhersage = archivierte Ausgabe (Branch `onset-log`) ab ihrer
-     5-%-Alarmschwelle (Zeit der Ausgabe); Boden-Hinweis = Ring-Onset mit seinem
-     Onset-Zeitpunkt. Je Ereignis „bestätigt Vorhersage“, „ohne Vorhersage“ oder „Prüfung
-     läuft“ (endgültig ab Ereignis + 30 min und beiden Quellen); Tageszählung für den
-     laufenden UTC-Tag, ohne Speicherung. Die Kachel lädt dafür bei Tagesereignissen das
-     Onset-Archiv und den Boden-Ring zusätzlich. Details in
+     (20–04 Uhr Ortszeit), Ereignis ab 15 nT mit 30 min Sperrzeit und mindestens 2 Stationen
+     über der Schwelle. Offline-Prüfung Mai–Okt 2026/2025: 49,08 %/50,87 % der AL-Onsets
+     bestätigt, 5,17 %/8,33 % der Kontrollminuten, Median-Lag 18/18 min, 97,68 %/97,48 %
+     gültige Index-Minuten. Vorher (6 Stationen, 21–03, ab 1 Station) waren es 39,57 %/41,63 %
+     und 85,06 %/82,77 %. Die Wahl traf die Offline-Prüfung vor dem Testfenster; Tabelle und
+     Varianten stehen in `public/data/validation-positive-bay.json` und im Tab „Prüfung“.
+     Dazu prüft die Kachel jedes Ereignis gegen die App: festes Trefferfenster
+     [Ereignis − 30 min, Ereignis] UTC (beide Ränder eingeschlossen, keine späteren Hinweise).
+     Onset-Vorhersage = archivierte Ausgabe (Branch `onset-log`) ab ihrer 5-%-Alarmschwelle
+     (Zeit der Ausgabe); Boden-Hinweis = Ring-Onset mit seinem Onset-Zeitpunkt. Je Ereignis
+     „bestätigt Vorhersage“, „ohne Vorhersage“ oder „Prüfung läuft“ (endgültig ab Ereignis +
+     30 min und beiden Quellen); Tageszählung für den laufenden UTC-Tag. Die Kachel zeigt
+     eine 24-Stunden-Kurve, die Ereignisse der letzten 7 Tage (lokal im Browser), die Zahl der
+     Stationen über der Schwelle sowie den aktuellen Nachtsektor mit der nächsten Station.
+     Eine Lücke ohne Station im Nachtsektor ist als solche gekennzeichnet. Die Übersicht zeigt
+     den Status zusätzlich klein. Die Kachel lädt bei Tagesereignissen das Onset-Archiv und den
+     Boden-Ring zusätzlich und ruft fehlgeschlagene Stationen einzeln erneut ab. Details in
      `VALIDATION.md` des Daten-Repos.
    - **Anzeige** der 1-Minuten-X-Werte aus Finnland (FMI Open Data WFS, CC BY 4.0), Alaska
      (USGS Geomagnetism Web Service, Public Domain; Barrow, Deadhorse, College, Sitka, Shumagin)
@@ -681,15 +688,21 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   Komponente `src/components/GroundSubstorm.tsx` (Live, Aktualisierung alle 2 Minuten); Prüfung
   in `scripts/validate-ground-substorm.mts` → `public/data/validation-ground-substorm.json`,
   angezeigt im Tab „Prüfung“.
-- `src/lib/positive-bay.ts`: Positivbucht-Index aus sechs INTERMAGNET-Stationen in mittleren
+- `src/lib/positive-bay.ts`: Positivbucht-Index aus sieben INTERMAGNET-Stationen in mittleren
   Breiten (BGS GIN/HAPI, xyzf). Bildet ΔX gegen den Median von [t − 120, t − 60] min und das
-  größte ΔX im Nachtsektor (21–03 Uhr Ortszeit); Ereignisse ab 15 nT mit 30 min Sperrzeit.
-  Dazu die reine Prüfung gegen App-Hinweise im festen Fenster [Ereignis − 30 min, Ereignis]
-  (UTC), die UTC-Tageszählung und der optionale Abruf eines längeren Zeitfensters.
+  größte ΔX im Nachtsektor (20–04 Uhr Ortszeit); Ereignisse ab 15 nT mit 30 min Sperrzeit und
+  mindestens 2 Stationen über der Schwelle. Dazu Stationszahlen je Minute, Ereignisdetails
+  (Spitze, starke Stationen), Nachtsektor-Helfer und der Abruf eines 26-Stunden-Fensters
+  (24-h-Kurve) sowie ausgewählter Stationen (Wiederholung nur fehlgeschlagener Stationen).
   Komponente `src/components/PositiveBayIndex.tsx` unter „Daten & Modelle“ (Aktualisierung
-  alle 2 Minuten); reine Gegenprobe, kein Modell. `src/lib/positive-bay-hints.ts` sammelt die
-  Hinweise: archivierte Onset-Prognosen (`onset_history.json`, 5-%-Alarmschwelle) und Onsets
-  des Boden-Rings (`src/lib/ground-substorm.ts`); kein neuer Dienst, keine Speicherung.
+  alle 2 Minuten); reine Gegenprobe, kein Modell. `src/components/PositiveBayOverview.tsx`
+  zeigt den Status klein in der Übersicht. `src/lib/positive-bay-store.ts` speichert die
+  Ereignisse der letzten 7 Tage und den zuletzt gültigen Stand lokal (`substorm-positive-bay-v1`).
+  `src/lib/positive-bay-hints.ts` sammelt die Hinweise: archivierte Onset-Prognosen
+  (`onset_history.json`, 5-%-Alarmschwelle) und Onsets des Boden-Rings
+  (`src/lib/ground-substorm.ts`); kein neuer Dienst. Die Datei
+  `public/data/validation-positive-bay.json` mit Schwellentabelle und Varianten wird im Tab
+  „Prüfung“ angezeigt und von `scripts/validate-positive-bay.mts` erzeugt.
 - `src/components/LocalVisibility.tsx`, `src/components/useLocalConditions.ts` und
   `src/lib/local-sky.ts`: gemeinsamer Standort- und Wetterzustand für „Lokale Sichtbarkeit“
   und Schnellstatus. Korrigierte geomagnetische Breite (CGM) und MLT aus der statischen
@@ -1151,19 +1164,22 @@ aufgerufen.
   gemeldet und ist keine Vorhersage. Die Daten werden frei mit Quellenangabe genutzt
   (wissenschaftliche, nicht-kommerzielle Anwendung); die Nutzungsbedingungen der Observatorien
   sind zu beachten.
-- Der Positivbucht-Index unter „Daten & Modelle“ ist eine nachträgliche Gegenprobe (sechs
-  INTERMAGNET-Stationen, Nachtsektor 21–03 Uhr Ortszeit). In der Offline-Prüfung Mai–Okt 2026
-  bestätigte er bei 15 nT 39,7 % der AL-Onsets; 4,35 % der Kontrollminuten lagen darüber, der
-  Median-Peak kam 17 min nach dem Onset. Er sagt nichts vorher und erzeugte 1,41 Ereignisse pro
-  Tag ohne Onset-Bezug. In etwa 15 % der Minuten liegt keine Station im Nachtsektor. Der
-  Live-Abgleich nutzt das feste Fenster [Ereignis − 30 min, Ereignis] UTC und ist keine
-  Validierung: Eine Onset-Prognose zählt ab ihrer 5-%-Alarmschwelle, ein Boden-Onset mit
-  seinem Onset-Zeitpunkt (die App zeigt ihn erst nach etwa 30 min Bestätigung). „Bestätigt
-  Vorhersage“ heißt nur, dass irgendein Hinweis der App im Fenster lag, nicht dass der Hinweis
-  richtig oder ursächlich war. „Ohne Vorhersage“ erscheint erst nach 30 min und nur, wenn
-  beide Quellen vorliegen; sonst „Prüfung läuft“. Die Tageszählung gilt für den laufenden
-  UTC-Tag und wird nicht gespeichert; die Kachel lädt bei Tagesereignissen zusätzlich das
-  Onset-Archiv und den Boden-Ring (zusammen 13 Stationen mehr als ohne Ereignisse).
+- Der Positivbucht-Index unter „Daten & Modelle“ ist eine nachträgliche Gegenprobe (sieben
+  INTERMAGNET-Stationen, Nachtsektor 20–04 Uhr Ortszeit, Ereignis ab 15 nT und mindestens 2
+  Stationen). In der Offline-Prüfung Mai–Okt 2026/2025 bestätigte er bei 15 nT 49,08 %/50,87 %
+  der AL-Onsets; 5,17 %/8,33 % der Kontrollminuten lagen darüber, der Median-Peak kam 18 min
+  nach dem Onset. Er sagt nichts vorher und erzeugte 0,82/1,25 Ereignisse pro Tag ohne
+  Onset-Bezug. In etwa 2–3 % der Minuten liegt keine Station im Nachtsektor. Der Live-Abgleich
+  nutzt das feste Fenster [Ereignis − 30 min, Ereignis] UTC und ist keine Validierung: Eine
+  Onset-Prognose zählt ab ihrer 5-%-Alarmschwelle, ein Boden-Onset mit seinem Onset-Zeitpunkt
+  (die App zeigt ihn erst nach etwa 30 min Bestätigung). „Bestätigt Vorhersage“ heißt nur,
+  dass irgendein Hinweis der App im Fenster lag, nicht dass der Hinweis richtig oder
+  ursächlich war. „Ohne Vorhersage“ erscheint erst nach 30 min und nur, wenn beide Quellen
+  vorliegen; sonst „Prüfung läuft“. Die Tageszählung gilt für den laufenden UTC-Tag.
+  Ereignisse der letzten 7 Tage und der zuletzt gültige Stand der Kachel bleiben lokal im
+  Browser (`substorm-positive-bay-v1`) und werden nicht übertragen. Die Kachel lädt bei
+  Tagesereignissen zusätzlich das Onset-Archiv und den Boden-Ring (zusammen 14 Stationen mehr
+  als ohne Ereignisse).
 - Das Polarlicht-Oval (Breite/MLT) ist eine statistische Klimatologie für die Nordhalbkugel,
   gesteuert vom WINDMI-Modell-AL (nicht beobachtetem AL) und begrenzt auf 18–650 nT. Es wurde in
   einer Live-Stichprobe gegen NOAA OVATION und an allen 734 Tagen mit gültigen IMAGE-FUV-WIC-

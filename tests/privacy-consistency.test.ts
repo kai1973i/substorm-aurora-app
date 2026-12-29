@@ -10,6 +10,7 @@ import {
 } from "../src/lib/alert-settings.ts";
 import { PLACES_STORAGE_KEY } from "../src/lib/places.ts";
 import { OUTDOOR_STORAGE_KEY } from "../src/lib/outdoor-settings.ts";
+import { POSITIVE_BAY_STORAGE_KEY } from "../src/lib/positive-bay-store.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -65,14 +66,23 @@ test("Datenschutz: Verantwortlicher nennt GitHub-Konto, fehlende Kontaktdaten un
 });
 
 test("Datenschutz: Speichertabelle nennt alle Schlüssel und alle Felder von substorm-alert-v1", () => {
-  const keys = [PLACES_STORAGE_KEY, ALERT_STORAGE_KEY, OUTDOOR_STORAGE_KEY];
-  assert.deepEqual(keys, ["substorm-places-v1", "substorm-alert-v1", "substorm-outdoor-v1"]);
+  const keys = [PLACES_STORAGE_KEY, ALERT_STORAGE_KEY, OUTDOOR_STORAGE_KEY, POSITIVE_BAY_STORAGE_KEY];
+  assert.deepEqual(keys, [
+    "substorm-places-v1",
+    "substorm-alert-v1",
+    "substorm-outdoor-v1",
+    "substorm-positive-bay-v1",
+  ]);
   const tableKeys = Array.from(
     notice.matchAll(/<td>\s*<code>(substorm-[^<]+)<\/code>\s*<\/td>/g),
     (match) => match[1],
   ).sort();
   assert.deepEqual(tableKeys, [...keys].sort());
-  assert.match(notice, /speichert drei Einträge im <code>localStorage<\/code>/);
+  assert.match(notice, /speichert vier Einträge im <code>localStorage<\/code>/);
+  const pbiRow = rowContaining(notice, `<code>${POSITIVE_BAY_STORAGE_KEY}</code>`);
+  assert.match(pbiRow, /7 Tage/);
+  assert.match(pbiRow, /24-Stunden-Kurve/);
+  assert.match(notice, /Positivbucht-Ereignisse der letzten 7 Tage/);
 
   const alertRow = rowContaining(notice, `<code>${ALERT_STORAGE_KEY}</code>`);
   const serialized = JSON.parse(

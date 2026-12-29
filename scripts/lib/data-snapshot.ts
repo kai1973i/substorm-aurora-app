@@ -32,6 +32,7 @@ export const PWA_DATA_ROOT_FILES: readonly string[] = [
   "validation-ground-substorm.json",
   "validation-model.json",
   "validation-oval-satellite-all.json",
+  "validation-positive-bay.json",
 ];
 
 export const SNAPSHOT_DIRS: readonly string[] = ["public/models", "public/data/storms"];

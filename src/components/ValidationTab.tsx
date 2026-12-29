@@ -7,6 +7,7 @@ import modelValRaw from "../../public/data/validation-model.json";
 import ovalAllRaw from "../../public/data/validation-oval-satellite-all.json";
 import liveOpRaw from "../../public/data/validation-live-operational.json";
 import groundValRaw from "../../public/data/validation-ground-substorm.json";
+import positiveBayValRaw from "../../public/data/validation-positive-bay.json";
 import onsetVerificationRaw from "../../public/data/onset-verification.json";
 import OnsetVerificationPanel from "@/components/OnsetVerificationPanel";
 import ActivityCheckPanel from "@/components/ActivityCheckPanel";
@@ -182,10 +183,63 @@ interface GroundVal {
   coverage: { validIlFraction: number };
 }
 
+interface PositiveBayEval {
+  thresholdNt: number;
+  minStations: number;
+  nightSector: string;
+  stations: string[];
+  pbiValidShare: number | null;
+  confirmedShare: number | null;
+  controlMinuteShare: number | null;
+  minutePpv: number | null;
+  eventsPerDay: number | null;
+  eventMatchShare: number | null;
+  unmatchedEventsPerDay: number | null;
+  medianPeakNt: number | null;
+  medianLagMinutes: number | null;
+}
+
+interface PositiveBayPeriod extends PositiveBayEval {
+  label: string;
+  start: string;
+  endExclusive: string;
+  days: number;
+  alOnsets: number;
+  alOnsetsPerDay: number;
+  thresholds: PositiveBayEval[];
+  stationRules: PositiveBayEval[];
+  variants: (PositiveBayEval & { label: string })[];
+}
+
+interface PositiveBayValidation {
+  schema: string;
+  generatedAt: string;
+  method: {
+    baselineFromMin: number;
+    baselineToMin: number;
+    minBaselineValues: number;
+    refractoryMinutes: number;
+    stations: string[];
+    nightSectorLocal: string;
+    minStationsForEvent: number;
+    matching: string;
+    thresholdsNt: number[];
+    testWindow: string;
+  };
+  periods: { mayOct2026: PositiveBayPeriod; mayOct2025: PositiveBayPeriod };
+}
+
 const modelVal = modelValRaw as unknown as ModelValidation;
 const ovalAll = ovalAllRaw as unknown as OvalAll;
 const fallbackLiveOp = liveOpRaw as unknown as LiveOp;
 const groundVal = groundValRaw as unknown as GroundVal;
+const positiveBayVal = positiveBayValRaw as unknown as PositiveBayValidation;
+const positiveBay2026 = positiveBayVal.periods.mayOct2026;
+const positiveBay2025 = positiveBayVal.periods.mayOct2025;
+const positiveBayThresholds = positiveBay2026.thresholds.map((row) => ({
+  row2026: row,
+  row2025: positiveBay2025.thresholds.find((r) => r.thresholdNt === row.thresholdNt) ?? row,
+}));
 const fallbackOnsetVerification = parseOnsetVerification(onsetVerificationRaw as unknown);
 
 function fmt(x: number, digits = 1): string {
@@ -703,6 +757,139 @@ export default function ValidationTab({
 
       <div className="card" style={{ marginTop: 14 }}>
         <ActivityCheckPanel />
+      </div>
+
+      <div className="card" style={{ marginTop: 14 }} data-positive-bay-validation-card>
+        <div className="section-head" style={{ marginBottom: 4 }}>
+          <h3>Positivbucht-Index: Gegenprobe für AL-Onsets</h3>
+          <span className="muted">
+            Offline-Prüfung vor dem Testfenster · Datei{" "}
+            <code>validation-positive-bay.json</code>
+          </span>
+        </div>
+        <p className="muted">
+          Sieben INTERMAGNET-Stationen in mittleren Breiten ({" "}
+          {positiveBayVal.method.stations.join(", ")}), Nachtsektor{" "}
+          {positiveBay2026.nightSector} Uhr lokale Zeit, Ereignis ab{" "}
+          {positiveBay2026.thresholdNt} nT und mindestens {positiveBay2026.minStations}{" "}
+          Stationen über der Schwelle. Index = größtes ΔX im Nachtsektor; Onset-Treffer, wenn der
+          Index im Fenster [Onset − 5 min, Onset + 25 min] die Schwelle erreicht. AL-Onsets nach
+          Newell &amp; Gjerloev (2011) aus WDC Kyoto min_ae. Beide Zeiträume liegen vollständig
+          vor dem gesperrten Testfenster ab 2026-11-01.
+        </p>
+        <div className="grid grid-2" style={{ marginTop: 8 }}>
+          <div>
+            <div className="card-label">{positiveBay2026.label}</div>
+            <p className="muted" style={{ margin: "4px 0" }}>
+              {positiveBay2026.days} Tage · {positiveBay2026.alOnsets} AL-Onsets (
+              {fmt(positiveBay2026.alOnsetsPerDay, 2)}/Tag) · gültige Index-Minuten{" "}
+              {pct(positiveBay2026.pbiValidShare ?? 0)}
+            </p>
+          </div>
+          <div>
+            <div className="card-label">{positiveBay2025.label}</div>
+            <p className="muted" style={{ margin: "4px 0" }}>
+              {positiveBay2025.days} Tage · {positiveBay2025.alOnsets} AL-Onsets (
+              {fmt(positiveBay2025.alOnsetsPerDay, 2)}/Tag) · gültige Index-Minuten{" "}
+              {pct(positiveBay2025.pbiValidShare ?? 0)}
+            </p>
+          </div>
+        </div>
+        <h3 style={{ marginTop: 12 }}>Schwellentabelle (10/15/20/25 nT)</h3>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Schwelle</th>
+                <th className="num">Bestätigte AL-Onsets 2026 / 2025</th>
+                <th className="num">Kontrollminuten über Schwelle 2026 / 2025</th>
+                <th className="num">Ereignisse/Tag 2026 / 2025</th>
+                <th className="num">Ohne Onset-Bezug/Tag 2026 / 2025</th>
+                <th className="num">Median-Zeitversatz 2026 / 2025</th>
+              </tr>
+            </thead>
+            <tbody>
+              {positiveBayThresholds.map(({ row2026, row2025 }) => (
+                <tr key={row2026.thresholdNt}>
+                  <td>{row2026.thresholdNt} nT</td>
+                  <td className="num">
+                    {pct(row2026.confirmedShare ?? 0)} / {pct(row2025.confirmedShare ?? 0)}
+                  </td>
+                  <td className="num">
+                    {pct(row2026.controlMinuteShare ?? 0)} / {pct(row2025.controlMinuteShare ?? 0)}
+                  </td>
+                  <td className="num">
+                    {fmt(row2026.eventsPerDay ?? 0, 2)} / {fmt(row2025.eventsPerDay ?? 0, 2)}
+                  </td>
+                  <td className="num">
+                    {fmt(row2026.unmatchedEventsPerDay ?? 0, 2)} /{" "}
+                    {fmt(row2025.unmatchedEventsPerDay ?? 0, 2)}
+                  </td>
+                  <td className="num">
+                    {fmt(row2026.medianLagMinutes ?? 0, 0)} / {fmt(row2025.medianLagMinutes ?? 0, 0)} min
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3 style={{ marginTop: 12 }}>Varianten bei 15 nT (gewählte Regel markiert)</h3>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Regel</th>
+                <th className="num">Bestätigt 2026 / 2025</th>
+                <th className="num">Kontrollmin. 2026 / 2025</th>
+                <th className="num">Ereignisse/Tag 2026 / 2025</th>
+                <th className="num">Ohne Bezug/Tag 2026 / 2025</th>
+                <th className="num">Gültige Minuten 2026 / 2025</th>
+              </tr>
+            </thead>
+            <tbody>
+              {positiveBay2026.variants.map((v) => {
+                const other = positiveBay2025.variants.find((x) => x.label === v.label);
+                const chosen = v.label.startsWith("Gewählt");
+                return (
+                  <tr
+                    key={v.label}
+                    style={chosen ? { background: "rgba(110,168,255,0.10)" } : undefined}
+                  >
+                    <td>{chosen ? <strong>{v.label}</strong> : v.label}</td>
+                    <td className="num">
+                      {pct(v.confirmedShare ?? 0)} / {pct(other?.confirmedShare ?? 0)}
+                    </td>
+                    <td className="num">
+                      {pct(v.controlMinuteShare ?? 0)} / {pct(other?.controlMinuteShare ?? 0)}
+                    </td>
+                    <td className="num">
+                      {fmt(v.eventsPerDay ?? 0, 2)} / {fmt(other?.eventsPerDay ?? 0, 2)}
+                    </td>
+                    <td className="num">
+                      {fmt(v.unmatchedEventsPerDay ?? 0, 2)} /{" "}
+                      {fmt(other?.unmatchedEventsPerDay ?? 0, 2)}
+                    </td>
+                    <td className="num">
+                      {pct(v.pbiValidShare ?? 0)} / {pct(other?.pbiValidShare ?? 0)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted" style={{ marginTop: 8 }}>
+          Die gewählte Regel (7 Stationen mit HON, Nachtsektor 20–04 Uhr, mindestens 2 Stationen
+          über 15 nT) hebt die Bestätigung von 39,6 %/41,6 % auf {pct(positiveBay2026.confirmedShare ?? 0)}/
+          {pct(positiveBay2025.confirmedShare ?? 0)} und die gültigen Index-Minuten von 85,1 %/82,8 %
+          auf {pct(positiveBay2026.pbiValidShare ?? 0)}/{pct(positiveBay2025.pbiValidShare ?? 0)}.
+          Die Zahl der Ereignisse ohne Onset-Bezug sinkt von 1,38/1,97 auf{" "}
+          {fmt(positiveBay2026.unmatchedEventsPerDay ?? 0, 2)}/
+          {fmt(positiveBay2025.unmatchedEventsPerDay ?? 0, 2)} pro Tag. PPT (Papeete) wurde
+          mitgeprüft, hat aber derzeit keine aktuellen Live-Daten und ist deshalb nicht im
+          Live-Netz. Alle Zeitstempel ab dem Testfenster werden abgewiesen; Rohdaten liegen
+          nicht im Repository. Erzeugt mit <code>scripts/validate-positive-bay.mts</code>.
+        </p>
       </div>
 
       <div className="card" style={{ marginTop: 14 }}>

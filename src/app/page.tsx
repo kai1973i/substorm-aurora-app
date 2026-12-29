@@ -6,6 +6,7 @@ import LineChart from "@/components/LineChart";
 import AuroralOvalChart from "@/components/AuroralOvalChart";
 import LiveMagnetometers from "@/components/LiveMagnetometers";
 import PositiveBayIndex from "@/components/PositiveBayIndex";
+import PositiveBayOverview from "@/components/PositiveBayOverview";
 import LocalVisibility from "@/components/LocalVisibility";
 import ValidationTab from "@/components/ValidationTab";
 import OnsetLiveSection, { OnsetSummaryCard } from "@/components/OnsetLiveSection";
@@ -1178,6 +1179,18 @@ export default function Home() {
                   alert={observerAlert}
                   showLocalTime={showLocalTime}
                 />
+                <PositiveBayOverview
+                  onOpenDetails={() => {
+                    setLiveSubTab("daten");
+                    window.setTimeout(
+                      () =>
+                        document
+                          .getElementById("positivbucht")
+                          ?.scrollIntoView({ block: "start" }),
+                      120,
+                    );
+                  }}
+                />
                 <div style={{ marginTop: 14 }}>
                   <ActivitySummaryCard
                     status={activityStatus}
@@ -1386,10 +1399,10 @@ export default function Home() {
                       (30/60 min, LightGBM) mit Daten und Modellen, WINDMI, Solarwind, Diagramm
                       und das zweite Modell (v5: Substurm-Onset, 15/30/60 min, LightGBM + XGBoost)
                       stehen hier als Details. Die Modelle werden nicht gemischt. Der
-                      Positivbucht-Index aus sechs INTERMAGNET-Stationen steht unten als
-                      unabhängige Gegenprobe bereit: Er zeigt nachträglich, ob ein Substurm am
-                      Boden sichtbar war, prüft je Ereignis einen Hinweis der App in den 30
-                      Minuten davor und fließt in kein Modell ein.
+                      Positivbucht-Index aus INTERMAGNET-Stationen in mittleren Breiten steht
+                      unten als unabhängige Gegenprobe bereit: Er zeigt nachträglich, ob ein
+                      Substurm am Boden sichtbar war, prüft je Ereignis einen Hinweis der App in
+                      den 30 Minuten davor und fließt in kein Modell ein.
                     </p>
                   </div>
                 </div>

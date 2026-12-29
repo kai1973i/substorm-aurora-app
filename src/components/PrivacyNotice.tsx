@@ -2,7 +2,8 @@
  * Privacy notice for the app (GDPR / DSGVO). Content only; the tab panel wrapper lives in
  * page.tsx. Keep this in sync with the network requests and localStorage keys in
  * useLocalConditions.ts, OutdoorControls.tsx, alert-settings.ts, activity-hint.ts, live.ts,
- * magnetometer.ts, ground-substorm.ts, ActivityHistoryCard.tsx, OnsetLiveSection.tsx,
+ * magnetometer.ts, ground-substorm.ts, positive-bay.ts, positive-bay-hints.ts,
+ * positive-bay-store.ts, ActivityHistoryCard.tsx, OnsetLiveSection.tsx,
  * substorm-activity-archive.ts, substorm-onset-archive.ts, PwaUpdateNotice.tsx and
  * PlaceSearch.tsx. tests/privacy-consistency.test.ts guards this file against drift.
  */
@@ -76,7 +77,7 @@ export default function PrivacyNotice() {
       <div className="card">
         <h3>Was nur auf Ihrem Gerät gespeichert wird</h3>
         <p>
-          Die App speichert drei Einträge im <code>localStorage</code> Ihres Browsers. Die
+          Die App speichert vier Einträge im <code>localStorage</code> Ihres Browsers. Die
           Einträge bleiben auf dem Gerät und werden nicht an den Betreiber gesendet. Gespeicherte
           Koordinaten sendet die App nur an Open-Meteo, um Wetterwerte zu laden.
         </p>
@@ -135,6 +136,24 @@ export default function PrivacyNotice() {
                   Öffnen vor dem ersten Bild angewendet
                 </td>
                 <td>Bis Sie die Browserdaten löschen</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>substorm-positive-bay-v1</code>
+                </td>
+                <td>
+                  Positivbucht-Ereignisse der letzten 7 Tage (UTC-Zeit, Spitze in nT, Zahl der
+                  Stationen über der Schwelle und im Nachtsektor) sowie der zuletzt gültige Stand
+                  der Kachel (Statuswerte und 24-Stunden-Kurve des Index)
+                </td>
+                <td>
+                  Ereignisliste der letzten 7 Tage und sofortige Anzeige des letzten Stands beim
+                  Neuladen der Kachel
+                </td>
+                <td>
+                  Ereignisse höchstens 7 Tage; der letzte Stand bis zur nächsten Aktualisierung
+                  oder bis Sie die Browserdaten löschen
+                </td>
               </tr>
             </tbody>
           </table>
@@ -449,8 +468,8 @@ export default function PrivacyNotice() {
                 <td>
                   Im Untertab „Live-Magnetometer“ (Breitengrad-Ring und Stationen in
                   Nordeuropa/Svalbard) sowie im Bereich „Daten &amp; Modelle“
-                  (Positivbucht-Index, sechs Stationen in Europa, Nordamerika, Japan und
-                  Australien; bei Positivbucht-Ereignissen zusätzlich die sieben Stationen des
+                  (Positivbucht-Index, sieben Stationen in Europa, Nordamerika, Japan, Australien
+                  und Honolulu; bei Positivbucht-Ereignissen zusätzlich die sieben Stationen des
                   Breitengrad-Rings für den Boden-Hinweis); beim Öffnen und danach alle 2
                   Minuten, solange der Bereich gewählt ist (auch bei verstecktem Browser-Tab)
                 </td>
