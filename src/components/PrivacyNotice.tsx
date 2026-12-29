@@ -474,7 +474,8 @@ export default function PrivacyNotice() {
                   und Honolulu; bei Positivbucht-Ereignissen zusätzlich die fünf
                   INTERMAGNET-Stationen des Breitengrad-Rings für den Boden-Hinweis); beim Öffnen
                   und danach alle 2 Minuten, solange der Bereich gewählt ist
-                  (auch bei verstecktem Browser-Tab)
+                  (auch bei verstecktem Browser-Tab; der Boden-Ring im Untertab
+                  „Live-Magnetometer“ lädt nur bei sichtbarem Tab)
                 </td>
                 <td>
                   Messwerte fester Stationen und Zeitraum; technisch: IP-Adresse, Zeit und
@@ -501,15 +502,16 @@ export default function PrivacyNotice() {
                   <code>www.earthquakescanada.nrcan.gc.ca</code>
                 </td>
                 <td>
-                  Im Untertab „Live-Magnetometer“ für die Stationen SNK, FCC und YKC02 des
+                  Im Untertab „Live-Magnetometer“ für die Stationen SNK, FCC, FCC02 und YKC02 des
                   Breitengrad-Rings und im Bereich „Daten &amp; Modelle“ für den Boden-Hinweis der
                   Positivbucht; beim Öffnen und danach alle 2 Minuten, solange der Bereich gewählt
-                  ist (auch bei verstecktem Browser-Tab)
+                  ist (auch bei verstecktem Browser-Tab für den Boden-Hinweis; der Live-Ring im
+                  Untertab „Live-Magnetometer“ lädt nur bei sichtbarem Tab)
                 </td>
                 <td>
-                  Messwerte der Stationen Sanikiluaq (SNK), Fort Churchill (FCC) und Yellowknife
-                  (YKC02) (1-Minuten-X-Werte als miniSEED) und Zeitraum; technisch: IP-Adresse, Zeit
-                  und Browserangaben. Keine Nutzerkoordinaten.
+                  Messwerte der Stationen Sanikiluaq (SNK), Fort Churchill (FCC und FCC02 als
+                  Reserve) und Yellowknife (YKC02) (1-Minuten-X-Werte als miniSEED) und Zeitraum;
+                  technisch: IP-Adresse, Zeit und Browserangaben. Keine Nutzerkoordinaten.
                 </td>
                 <td>
                   Kanada

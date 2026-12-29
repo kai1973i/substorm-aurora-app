@@ -4770,6 +4770,12 @@ html[data-outdoor-collapsed="true"] .outdoor-show {
   stroke-width: 1;
 }
 
+.chart-missing-band {
+  fill: var(--warn);
+  opacity: 0.18;
+  pointer-events: all;
+}
+
 .activity-chart-gap-swatch {
   display: inline-block;
   flex: none;

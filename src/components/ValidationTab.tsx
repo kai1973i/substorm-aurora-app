@@ -171,7 +171,12 @@ interface LiveOp {
 interface GroundVal {
   year: number;
   stations: { code: string; name: string; geomagLatitude: number; validFraction: number }[];
-  method: { matchWindowMin: number; minStations: number };
+  method: {
+    matchWindowMin: number;
+    minStations: number;
+    onsetConfirmStations: number;
+    onsetConfirmDropNt: number;
+  };
   alOnsetsEvaluable: number;
   groundOnsetsEvaluable: number;
   matchedAlOnsets: number;
@@ -898,15 +903,18 @@ export default function ValidationTab({
           <span className="muted">Testjahr {groundVal.year}</span>
         </div>
         <p className="muted">
-          Acht Magnetometer bei 63–69° geomagnetischer Breite (Alaska, Kanada, Grönland,
-          Skandinavien). Der Live-Ring nutzt fünf INTERMAGNET-Stationen (BGS GIN/HAPI) und drei
-          NRCan-Stationen (SNK, FCC, YKC02; FDSN). Die Kennzahlen beziehen sich auf das Testjahr{" "}
-          {groundVal.year} mit FCC und YKC über BGS; YKC02 ist das Sekundärgerät am Standort
-          Yellowknife. IL ist die untere Einhüllende von ΔX über die Stationen
-          (mindestens {groundVal.method.minStations} Stationen); Onsets folgen denselben Regeln
-          wie für AL (Newell &amp; Gjerloev 2011). Verglichen mit den AL-Onsets aus OMNI im Jahr{" "}
-          {groundVal.year}; ein Treffer liegt vor, wenn ein Boden-Onset innerhalb von ±
-          {groundVal.method.matchWindowMin} min um einen AL-Onset liegt.
+          Neun Magnetometer an acht Standorten bei 63–69° geomagnetischer Breite (Alaska, Kanada,
+          Grönland, Skandinavien). Der Live-Ring nutzt fünf INTERMAGNET-Stationen (BGS GIN/HAPI)
+          und vier NRCan-Stationen (SNK, FCC, FCC02, YKC02; FDSN); FCC02 ist die Reserve am
+          selben Standort wie FCC. Die Kennzahlen beziehen sich auf das Testjahr{" "}
+          {groundVal.year} mit sieben Stationen (FCC und YKC über BGS); YKC02 ist das
+          Sekundärgerät am Standort Yellowknife. IL ist die untere Einhüllende von ΔX über die
+          Stationen (mindestens {groundVal.method.minStations} Stationen); Onsets folgen
+          denselben Regeln wie für AL (Newell &amp; Gjerloev 2011) und werden nur bestätigt, wenn
+          mindestens {groundVal.method.onsetConfirmStations} Stationen in 1–3 min um mehr als{" "}
+          {groundVal.method.onsetConfirmDropNt} nT abfallen. Verglichen mit den AL-Onsets aus
+          OMNI im Jahr {groundVal.year}; ein Treffer liegt vor, wenn ein Boden-Onset innerhalb
+          von ±{groundVal.method.matchWindowMin} min um einen AL-Onset liegt.
         </p>
         <div className="table-scroll">
           <table>
@@ -929,6 +937,13 @@ export default function ValidationTab({
                 <td className="num">
                   {groundVal.precision !== null ? pct(groundVal.precision) : "–"} (
                   {groundVal.matchedGroundOnsets}/{groundVal.groundOnsetsEvaluable})
+                </td>
+              </tr>
+              <tr>
+                <td>Onset-Bestätigung</td>
+                <td className="num">
+                  mind. {groundVal.method.onsetConfirmStations} Stationen &gt;{" "}
+                  {groundVal.method.onsetConfirmDropNt} nT in 1–3 min
                 </td>
               </tr>
               <tr>

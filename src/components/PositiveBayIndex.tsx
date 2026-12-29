@@ -982,7 +982,7 @@ export default function PositiveBayIndex() {
           /Tag, davon {fmtPct(VALIDATION.eventMatchShare)} mit AL-Onset-Bezug (
           {fmtNumber(VALIDATION.unmatchedEventsPerDay, 2)}/Tag ohne). Der Index fließt in kein
           Modell ein. Für den Live-Abgleich lädt die Kachel bei Tagesereignissen zusätzlich das
-          Onset-Archiv (Branch onset-log) und den Boden-Ring (acht Stationen). Fehlgeschlagene
+          Onset-Archiv (Branch onset-log) und den Boden-Ring (neun Stationen). Fehlgeschlagene
           Stationen werden einzeln erneut abgerufen. Fenster:{" "}
           {fmtDateTime(new Date(analysis.startMs).toISOString())} bis{" "}
           {fmtDateTime(new Date(analysis.endMs).toISOString())} · geladen um{" "}

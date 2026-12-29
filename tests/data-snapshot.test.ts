@@ -25,7 +25,7 @@ test("data-snapshot.json matches every core and PWA data file and the locked con
   assert.deepEqual(verifyDataSnapshot(ROOT), []);
   const snapshot = parseSnapshotFile(read(DATA_SNAPSHOT_FILE), DATA_SNAPSHOT_FILE);
   assert.equal(snapshot.schema, "aurora-data-release/1");
-  assert.equal(snapshot.dataRelease, "data-2027.01.04");
+  assert.equal(snapshot.dataRelease, "data-2027.01.05");
   assert.match(snapshot.dataCommit, /^[0-9a-f]{40}$/);
   assert.ok(Number.isFinite(Date.parse(snapshot.createdAt)));
   assert.deepEqual(snapshot.testWindow, {
@@ -44,7 +44,7 @@ test("data-snapshot.json matches every core and PWA data file and the locked con
   });
 
   assert.equal(snapshot.core.length, 21);
-  assert.equal(snapshot.pwaData.length, 202);
+  assert.equal(snapshot.pwaData.length, 203);
   const corePaths = snapshot.core.map((entry) => entry.pwaPath);
   for (const required of [
     "src/lib/windmi.ts",
@@ -123,7 +123,7 @@ test("public/models and public/data contain no stray reports or raw labels", () 
     assert.doesNotMatch(file, /validation-(?:supermag|live-source|oval-satellite\.json|sml-model)/);
     assert.doesNotMatch(file, /omni_min\d+\.asc$/i);
   }
-  assert.equal(files.length, 202 + DAILY_FALLBACK_FILES.length);
+  assert.equal(files.length, 203 + DAILY_FALLBACK_FILES.length);
 });
 
 test("runtime code and workflows contain no reference to the original repository", () => {

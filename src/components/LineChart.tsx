@@ -36,6 +36,15 @@ export interface ChartThreshold {
   axis?: "left" | "right";
 }
 
+export interface ChartMissingBand {
+  /** Start of the missing range in the same unit as times (ms). */
+  from: number;
+  /** End of the missing range in the same unit as times (ms). */
+  to: number;
+  /** Short label shown inside wide bands and in the accessible title. */
+  label?: string;
+}
+
 interface LineChartProps {
   times: number[];
   series: ChartSeries[];
@@ -53,6 +62,8 @@ interface LineChartProps {
   thresholds?: ChartThreshold[];
   /** Optional short description shown in the crosshair tooltip meta line. */
   tooltipMeta?: string;
+  /** Optional shaded time ranges for missing data (for example IL gaps). */
+  missingBands?: ChartMissingBand[];
 }
 
 function formatTick(t: number, mode: "hm" | "dm"): string {
@@ -93,6 +104,7 @@ export default function LineChart({
   largeAxis = false,
   thresholds,
   tooltipMeta,
+  missingBands,
 }: LineChartProps) {
   const narrow = useIsNarrow();
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -337,6 +349,38 @@ export default function LineChart({
             );
           })}
 
+          {missingBands?.map((band, index) => {
+            const from = Math.max(tMin, Math.min(tMax, band.from));
+            const to = Math.max(tMin, Math.min(tMax, band.to));
+            if (to <= from) return null;
+            const x1 = x(from);
+            const width = Math.max(2, x(to) - x1);
+            const label = band.label ?? "Lücke";
+            return (
+              <g key={`missing-${index}`}>
+                <rect
+                  x={x1}
+                  y={mt}
+                  width={width}
+                  height={plotH}
+                  className="chart-missing-band"
+                >
+                  <title>Datenlücke {label}</title>
+                </rect>
+                {width >= 34 ? (
+                  <text
+                    x={x1 + width / 2}
+                    y={mt + 14}
+                    textAnchor="middle"
+                    className="axis-label"
+                  >
+                    {label}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+
           {thresholdList.map((threshold, index) => {
             if (threshold.axis === "right" && !hasRight) return null;
             const scale = threshold.axis === "right" ? rightScale : leftScale;
@@ -461,6 +505,38 @@ export default function LineChart({
               })}
             </g>
           ) : null}
+
+          {missingBands?.map((band, index) => {
+            const from = Math.max(tMin, Math.min(tMax, band.from));
+            const to = Math.max(tMin, Math.min(tMax, band.to));
+            if (to <= from) return null;
+            const x1 = x(from);
+            const width = Math.max(2, x(to) - x1);
+            const label = band.label ?? "Lücke";
+            return (
+              <g key={`missing-${index}`}>
+                <rect
+                  x={x1}
+                  y={mt}
+                  width={width}
+                  height={plotH}
+                  className="chart-missing-band"
+                >
+                  <title>Datenlücke {label}</title>
+                </rect>
+                {width >= 34 ? (
+                  <text
+                    x={x1 + width / 2}
+                    y={mt + 14}
+                    textAnchor="middle"
+                    className="axis-label"
+                  >
+                    {label}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
 
           {thresholdList.map((threshold, index) => {
             if (threshold.axis === "right" && !hasRight) return null;

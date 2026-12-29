@@ -27,6 +27,7 @@ export const DAILY_FALLBACK_FILES: readonly string[] = [
 export const PWA_DATA_ROOT_FILES: readonly string[] = [
   "activity-check.json",
   "gem-2000-10.json",
+  "ground-ring-stations.json",
   "onset-holdout.json",
   "places.json",
   "validation-ground-substorm.json",

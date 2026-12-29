@@ -2227,10 +2227,11 @@ export default function Home() {
           <h3>Boden-Substurmerkennung: Breitengrad-Ring</h3>
           <ul className="tight">
             <li>
-              Acht Stationen bei 62,9–68,9° geomagnetischer Breite (Dipol-Näherung, Pol 80,85° N,
-              72,76° W): CMO (College), YKC02 (Yellowknife), FCC (Fort Churchill), SNK
+              Neun Stationen an acht Standorten bei 62,9–68,9° geomagnetischer Breite
+              (Dipol-Näherung, Pol 80,85° N, 72,76° W): CMO (College), YKC02 (Yellowknife), FCC
+              und FCC02 (Fort Churchill; FCC02 ist die Reserve am selben Standort), SNK
               (Sanikiluaq), NAQ (Narsarsuaq), ABK (Abisko), LYC (Lycksele), SOD (Sodankylä). Fünf
-              sind INTERMAGNET-Stationen über BGS GIN/HAPI; YKC02, FCC und SNK sind
+              sind INTERMAGNET-Stationen über BGS GIN/HAPI; YKC02, FCC, FCC02 und SNK sind
               NRCan-Stationen über NRCan-FDSN. Sie liegen auf einem Breitengrad-Gürtel des
               Polarlichtgürtels und verteilen sich über Längengrade von Alaska bis Skandinavien.
             </li>
@@ -2245,13 +2246,15 @@ export default function Home() {
             <li>
               Onsets: dieselben Regeln wie für AL (Newell &amp; Gjerloev 2011) auf IL: Abfall um
               mehr als 15/30/45 nT in 1/2/3 min und mittlere Abnahme um mehr als 100 nT in den
-              folgenden 26 min (mindestens 21 gültige Werte), 30 min Sperrzeit.
+              folgenden 26 min (mindestens 21 gültige Werte), 30 min Sperrzeit. Bestätigt wird
+              ein Onset nur, wenn mindestens 2 Stationen in 1–3 min um mehr als 15 nT abfallen;
+              ein Ausreißer einer einzelnen Station löst keinen Onset aus.
             </li>
             <li>
-              Geprüft gegen AL-Onsets aus OMNI 2016 (1 600 auswertbare Onsets): 47,4 % innerhalb
-              von ±15 min erkannt (758), 65,8 % der Boden-Onsets passen zu einem AL-Onset
-              (757/1 151), Median des Zeitversatzes 0 min, Korrelation IL–AL 0,74. Gültige
-              IL-Werte in 99,97 % der Minuten. Einzelheiten in VALIDATION.md.
+              Geprüft gegen AL-Onsets aus OMNI 2016 (1 600 auswertbare Onsets): 44,4 % innerhalb
+              von ±15 min erkannt (710), 67,6 % der Boden-Onsets passen zu einem AL-Onset
+              (709/1 049), Median des Zeitversatzes 0 min, Korrelation IL–AL 0,74. Gültige
+              IL-Werte in 99,98 % der Minuten. Einzelheiten in VALIDATION.md.
             </li>
           </ul>
         </div>
@@ -2335,15 +2338,16 @@ export default function Home() {
               frei mit Quellenangabe). Die Anzeige zeigt ΔX über 2 h.
             </li>
             <li>
-              Boden-Substurmerkennung: acht Stationen auf einem Breitengrad-Gürtel bei
-              63–69° geomagnetischer Breite (College, Yellowknife, Fort Churchill, Sanikiluaq,
-              Narsarsuaq, Abisko, Lycksele, Sodankylä). Fünf INTERMAGNET-Stationen liefern
-              „best-avail“-1-Minuten-X-Werte (xyzf) über BGS GIN/HAPI; YKC02, FCC und SNK liefern
-              1-Minuten-X (UFX) als miniSEED über NRCan-FDSN (Netz C2, R0). Geprüft gegen
-              AL-Onsets 2016 mit FCC und YKC über BGS (Details in VALIDATION.md und im Tab
-              „Prüfung“). Die Daten sind vorläufig; die Boden-Erkennung ist unabhängig von
-              der Wahrscheinlichkeit aus dem Sonnenwind und fließt nicht in das
-              Wahrscheinlichkeitsmodell ein. Quellenprüfung in VALIDATION.md.
+              Boden-Substurmerkennung: neun Stationen an acht Standorten auf einem
+              Breitengrad-Gürtel bei 63–69° geomagnetischer Breite (College, Yellowknife, Fort
+              Churchill mit FCC und FCC02 als Reserve, Sanikiluaq, Narsarsuaq, Abisko, Lycksele,
+              Sodankylä). Fünf INTERMAGNET-Stationen liefern „best-avail“-1-Minuten-X-Werte
+              (xyzf) über BGS GIN/HAPI; YKC02, FCC, FCC02 und SNK liefern 1-Minuten-X (UFX) als
+              miniSEED über NRCan-FDSN (Netz C2, R0). Geprüft gegen AL-Onsets 2016 mit FCC und
+              YKC über BGS (Details in VALIDATION.md und im Tab „Prüfung“). Stationsdaten und
+              Prüfwerte kommen aus dem Daten-Repo. Die Daten sind vorläufig; die
+              Boden-Erkennung ist unabhängig von der Wahrscheinlichkeit aus dem Sonnenwind und
+              fließt nicht in das Wahrscheinlichkeitsmodell ein. Quellenprüfung in VALIDATION.md.
             </li>
             <li>
               Historie: NASA CDAWeb HAPI, OMNI_HRO_1MIN (AL_INDEX, 2001–2018) und OMNI_HRO_5MIN
@@ -2545,16 +2549,17 @@ export default function Home() {
               <strong>Magnetometer-Anzeige und Boden-Erkennung getrennt vom Modell.</strong> FMI-,
               USGS-, INTERMAGNET- und NRCan-Daten sind vorläufig. ΔX der drei Netze ist ein lokales
               Maß für magnetische Unruhe. Die Substurmerkennung vom Boden nutzt einen Ring aus fünf
-              INTERMAGNET-Stationen und drei NRCan-Stationen (SNK, FCC, YKC02) bei 63–69°
-              geomagnetischer Breite (Alaska bis Skandinavien); die Lücke in Asien, die fehlende
-              Südhalbkugel und verspätete oder fehlende Stationen senken die Trefferquote. Im
-              Testjahr 2016 wurden 47,4 % der AL-Onsets innerhalb von ±15 min erkannt (Korrelation
-              IL–AL 0,74; damals mit FCC und YKC über BGS); ein Onset wird erst nach etwa 30 min
+              INTERMAGNET-Stationen und vier NRCan-Stationen (SNK, FCC, FCC02, YKC02) bei 63–69°
+              geomagnetischer Breite (Alaska bis Skandinavien); FCC02 ist die Reserve am Standort
+              Fort Churchill. Die Lücke in Asien, die fehlende Südhalbkugel und verspätete oder
+              fehlende Stationen senken die Trefferquote. Im Testjahr 2016 wurden 44,4 % der
+              AL-Onsets innerhalb von ±15 min erkannt (Korrelation IL–AL 0,74; damals mit sieben
+              Stationen, FCC und YKC über BGS); ein Onset wird erst nach etwa 30 min
               Bestätigungszeit gemeldet und ist keine Vorhersage. IL ist ein Näherungsindex aus
               wenigen Stationen, nicht das globale AL. Weder Anzeige noch Boden-Erkennung sind Teil
               des Wahrscheinlichkeitsmodells (siehe VALIDATION.md). Die INTERMAGNET-Kurven können
               einige Minuten bis etwa eine Stunde zurückliegen, einzelne Stationen auch länger;
-              SNK, FCC und YKC02 liefern in der Regel innerhalb von 1–2 Minuten.
+              SNK, FCC, FCC02 und YKC02 liefern in der Regel innerhalb von 1–2 Minuten.
             </li>
             <li>
               <strong>Gegenprobe G1–G5 nur mit Echtzeitdaten und außerhalb des Trainings.</strong>{" "}
@@ -2747,7 +2752,7 @@ export default function Home() {
               ; Daten über den BGS-Dienst GIN/HAPI:{" "}
               <a href="https://imag-data.bgs.ac.uk/GIN_V1/hapi" target="_blank" rel="noreferrer">imag-data.bgs.ac.uk</a>
               . Natural Resources Canada (NRCan): Geomagnetism Canada, Stationen Sanikiluaq (SNK),
-              Fort Churchill (FCC) und Yellowknife (YKC02) über den{" "}
+              Fort Churchill (FCC und FCC02, Reserve) und Yellowknife (YKC02) über den{" "}
               <a href="https://www.earthquakescanada.nrcan.gc.ca/fdsnws/" target="_blank" rel="noreferrer">
                 FDSN-Dienst
               </a>{" "}
@@ -2818,7 +2823,7 @@ export default function Home() {
               <a href="https://www.earthquakescanada.nrcan.gc.ca/fdsnws/" target="_blank" rel="noreferrer">
                 earthquakescanada.nrcan.gc.ca
               </a>{" "}
-              (Stationen SNK, FCC und YKC02, Quellenangabe erforderlich). Open-Meteo:{" "}
+              (Stationen SNK, FCC, FCC02 und YKC02, Quellenangabe erforderlich). Open-Meteo:{" "}
               <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
                 open-meteo.com
               </a>{" "}
