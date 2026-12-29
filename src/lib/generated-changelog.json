@@ -1,5 +1,19 @@
 [
   {
+    "version": "10.0.0",
+    "date": "2026-12-29",
+    "build": "fd7352a",
+    "changes": [
+      "Diagramme vereinheitlichen und PWA-Updates absichern."
+    ],
+    "notes": [
+      {
+        "text": "Diagramme vereinheitlichen und PWA-Updates absichern.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "9.2.1",
     "date": "2026-12-29",
     "build": "42fd165",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "Phase 2: PWA-Repo mit Datenstand data-2026.12.28 aufbauen.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "7.0.0",
-    "date": "2026-12-28",
-    "build": "13e2c5c",
-    "changes": [
-      "Quellenwechsel mit echten SOLAR-1- und AL-Daten prüfen."
-    ],
-    "notes": [
-      {
-        "text": "Quellenwechsel mit echten SOLAR-1- und AL-Daten prüfen.",
         "category": "verbessert"
       }
     ]
