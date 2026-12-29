@@ -665,6 +665,8 @@ section {
 .table-scroll {
   overflow-x: auto;
   max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 table {
@@ -3022,6 +3024,11 @@ html::after {
 }
 
 /* Collapsible method and footnote texts in the overview. */
+.live-section-head > div {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
 .overview-fold {
   margin: 10px 0 0;
   padding: 0;
@@ -3032,10 +3039,11 @@ html::after {
 }
 
 .overview-fold > summary {
-  min-height: 40px;
-  padding: 8px 2px 4px;
+  min-height: var(--control-size);
+  padding: 8px 2px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.88rem;
+  font-weight: 600;
   line-height: 1.4;
 }
 
@@ -3047,8 +3055,8 @@ html::after {
 .overview-fold > ul {
   margin: 4px 0 2px;
   color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.45;
+  font-size: 0.86rem;
+  line-height: 1.5;
 }
 
 .overview-fold > ul {
@@ -3058,8 +3066,25 @@ html::after {
 .overview-fold .quick-note,
 .overview-fold .live-secondary-hint,
 .overview-fold .activity-summary-note,
-.overview-fold .onset-summary-note {
+.overview-fold .onset-summary-note,
+.overview-fold .activity-lead,
+.overview-fold .activity-data-ref,
+.overview-fold .activity-history-intro,
+.overview-fold .activity-history-note,
+.overview-fold .onset-history-baserate,
+.overview-fold .onset-history-note,
+.overview-fold .secondary-model-intro {
   margin: 4px 0 2px;
+}
+
+.overview-fold .onset-outdoor-note {
+  margin: 4px 0 2px !important;
+}
+
+.overview-fold .onset-method {
+  margin: 4px 0 2px;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .overview-fold-tight {
@@ -3068,8 +3093,8 @@ html::after {
 }
 
 .overview-fold-tight > summary {
-  min-height: 34px;
-  padding: 4px 2px 2px;
+  min-height: var(--control-size);
+  padding: 6px 2px;
 }
 
 .activity-watch-warn > p {

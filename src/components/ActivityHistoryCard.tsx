@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import ActivityHistoryChart from "@/components/ActivityHistoryChart";
+import MaterialIcon from "@/components/MaterialIcon";
 import {
   ACTIVITY_ARCHIVE_DEFAULT_URL,
   ACTIVITY_ARCHIVE_SERIES,
@@ -257,12 +258,18 @@ export default function ActivityHistoryCard({ nowMs }: ActivityHistoryCardProps)
         <span className="chip">{periodLabel(days)} · Archiv</span>
       </div>
 
-      <p className="muted activity-history-intro">
-        Tatsächlich ausgegebene Werte aus dem Workflow (Branch <code>activity-log</code>, ca. 32
-        Tage, 15-Minuten-Takt), nicht neu berechnet. Lücken bleiben Lücken; keine Interpolation.
-        H=60-Mittel mit oberer Hinge-Tail-Abbildung. Die Ampelstufen 200 / 300 / 500 nT gelten
-        nur für das H=60-Mittel, nicht für H=30 oder das obere Quartil.
-      </p>
+      <details className="overview-fold">
+        <summary>
+          Daten und Methode
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
+        <p className="muted activity-history-intro">
+          Tatsächlich ausgegebene Werte aus dem Workflow (Branch <code>activity-log</code>, ca. 32
+          Tage, 15-Minuten-Takt), nicht neu berechnet. Lücken bleiben Lücken; keine Interpolation.
+          H=60-Mittel mit oberer Hinge-Tail-Abbildung. Die Ampelstufen 200 / 300 / 500 nT gelten
+          nur für das H=60-Mittel, nicht für H=30 oder das obere Quartil.
+        </p>
+      </details>
 
       {archive && viewState !== "loading" && viewState !== "unavailable" && viewState !== "error" ? (
         <div className="onset-controls">
@@ -420,101 +427,117 @@ export default function ActivityHistoryCard({ nowMs }: ActivityHistoryCardProps)
             </p>
           ) : null}
 
-          <p className="muted activity-table-hint">
-            Tabelle seitlich wischen, um alle Spalten zu sehen.
-          </p>
-          {days === 1 ? (
-            recentRows.length > 0 ? (
-              <div className="table-scroll">
-                <table aria-label="Letzte archivierte Aktivitätsprognosen">
-                  <thead>
-                    <tr>
-                      <th scope="col">Ausgabe (UTC)</th>
-                      {series.map((item) => (
-                        <th key={item.key} scope="col" className="num">
-                          {item.label}
-                        </th>
-                      ))}
-                      <th scope="col">Quelle</th>
-                      <th scope="col">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentRows.map((point) => (
-                      <tr key={point.t} data-activity-history-row={new Date(point.t).toISOString()}>
-                        <td>{fmtUtc(point.t)}</td>
+          {((days === 1 && recentRows.length > 0) || (days !== 1 && dailyRows.length > 0)) ? (
+            <details className="onset-details" data-activity-history-table>
+              <summary>
+                {days === 1 ? "Letzte Ausgaben als Tabelle" : "Tageszusammenfassung als Tabelle"}
+                <MaterialIcon name="expand_more" className="disclosure-icon" />
+              </summary>
+              <p className="muted activity-table-hint">
+                Tabelle seitlich wischen, um alle Spalten zu sehen.
+              </p>
+              {days === 1 ? (
+                <div className="table-scroll">
+                  <table aria-label="Letzte archivierte Aktivitätsprognosen">
+                    <thead>
+                      <tr>
+                        <th scope="col">Ausgabe (UTC)</th>
                         {series.map((item) => (
-                          <td key={item.key} className="num">
-                            {point.state === "ok"
-                              ? fmtNt(activitySeriesValue(point, item))
-                              : "–"}
-                          </td>
+                          <th key={item.key} scope="col" className="num">
+                            {item.label}
+                          </th>
                         ))}
-                        <td>
-                          {sourceBackupLabel(point.source, point.imapBackup, point.aceBackup)}
-                        </td>
-                        <td
-                          title={point.state !== "ok" ? activityGapReasonText(point) : undefined}
-                        >
-                          {shortStatusLabel(point)}
-                        </td>
+                        <th scope="col">Quelle</th>
+                        <th scope="col">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="muted">Noch keine Ausgaben im Zeitraum.</p>
-            )
-          ) : dailyRows.length > 0 ? (
-            <div className="table-scroll">
-              <table aria-label="Tageszusammenfassung des Aktivitätsarchivs">
-                <thead>
-                  <tr>
-                    <th scope="col">Tag (UTC)</th>
-                    <th scope="col" className="num">Ausgaben</th>
-                    <th scope="col" className="num">gültig</th>
-                    <th scope="col" className="num">Lücken</th>
-                    {series.map((item) => (
-                      <th key={item.key} scope="col" className="num">
-                        ⌀ {item.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {dailyRows.map((row) => (
-                    <tr key={row.dateKey} data-activity-history-day={row.dateKey}>
-                      <td>{row.label}</td>
-                      <td className="num">{row.records}</td>
-                      <td className="num">{row.valid}</td>
-                      <td className="num">{row.gaps}</td>
-                      {series.map((item) => (
-                        <td key={item.key} className="num">
-                          {row.means[item.key] === null || row.means[item.key] === undefined
-                            ? "–"
-                            : `${fmtNt(row.means[item.key])} nT`}
-                        </td>
+                    </thead>
+                    <tbody>
+                      {recentRows.map((point) => (
+                        <tr key={point.t} data-activity-history-row={new Date(point.t).toISOString()}>
+                          <td>{fmtUtc(point.t)}</td>
+                          {series.map((item) => (
+                            <td key={item.key} className="num">
+                              {point.state === "ok"
+                                ? fmtNt(activitySeriesValue(point, item))
+                                : "–"}
+                            </td>
+                          ))}
+                          <td>
+                            {sourceBackupLabel(point.source, point.imapBackup, point.aceBackup)}
+                          </td>
+                          <td
+                            title={point.state !== "ok" ? activityGapReasonText(point) : undefined}
+                          >
+                            {shortStatusLabel(point)}
+                          </td>
+                        </tr>
                       ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="table-scroll">
+                  <table aria-label="Tageszusammenfassung des Aktivitätsarchivs">
+                    <thead>
+                      <tr>
+                        <th scope="col">Tag (UTC)</th>
+                        <th scope="col" className="num">Ausgaben</th>
+                        <th scope="col" className="num">gültig</th>
+                        <th scope="col" className="num">Lücken</th>
+                        {series.map((item) => (
+                          <th key={item.key} scope="col" className="num">
+                            ⌀ {item.label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dailyRows.map((row) => (
+                        <tr key={row.dateKey} data-activity-history-day={row.dateKey}>
+                          <td>{row.label}</td>
+                          <td className="num">{row.records}</td>
+                          <td className="num">{row.valid}</td>
+                          <td className="num">{row.gaps}</td>
+                          {series.map((item) => (
+                            <td key={item.key} className="num">
+                              {row.means[item.key] === null || row.means[item.key] === undefined
+                                ? "–"
+                                : `${fmtNt(row.means[item.key])} nT`}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </details>
           ) : (
             <p className="muted">Noch keine Ausgaben im Zeitraum.</p>
           )}
 
-          <p className="muted activity-history-note">
-            Experimentell, kein amtlicher Alarm und keine Wahrscheinlichkeit; keine Aussage zu
-            Polarlichtsichtbarkeit, Dunkelheit oder Wolken. Oberes Quartil ist eine Schätzung
-            (75 % der beobachteten 5-Minuten-Mittel liegen darunter), kein Grenzwert.
-          </p>
+          <details className="overview-fold">
+            <summary>
+              Hinweise zur Lesart
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="muted activity-history-note">
+              Experimentell, kein amtlicher Alarm und keine Wahrscheinlichkeit; keine Aussage zu
+              Polarlichtsichtbarkeit, Dunkelheit oder Wolken. Oberes Quartil ist eine Schätzung
+              (75 % der beobachteten 5-Minuten-Mittel liegen darunter), kein Grenzwert.
+            </p>
+          </details>
         </div>
       ) : null}
 
-      <section className="activity-verification" aria-label="Verzögerte AL/AE-Prüfung des Aktivitätsarchivs">
-        <h4>Verzögerte AL/AE-Prüfung</h4>
+      <details
+        className="onset-details activity-verification"
+        aria-label="Verzögerte AL/AE-Prüfung des Aktivitätsarchivs"
+      >
+        <summary>
+          Verzögerte AL/AE-Prüfung und Kennzahlen
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
         {verificationError ? (
           <p className="muted">{verificationError}</p>
         ) : verification ? (
@@ -531,6 +554,9 @@ export default function ActivityHistoryCard({ nowMs }: ActivityHistoryCardProps)
                 {archiveWatch.flags.length > 0
                   ? archiveWatch.flags.join(" · ")
                   : "keine Auffälligkeiten (Bias und RMSE der letzten 7 Tage gegenüber Gesamt)."}
+              </p>
+              <p className="muted activity-table-hint">
+                Tabelle seitlich wischen, um alle Spalten zu sehen.
               </p>
               <div className="table-scroll">
                 <table aria-label="Archivierte Aktivitätsprognosen gegen OMNI AL, gesamt und letzte 7 Tage">
@@ -577,7 +603,7 @@ export default function ActivityHistoryCard({ nowMs }: ActivityHistoryCardProps)
         ) : (
           <p className="muted">Prüfdatei wird geladen …</p>
         )}
-      </section>
+      </details>
     </article>
   );
 }

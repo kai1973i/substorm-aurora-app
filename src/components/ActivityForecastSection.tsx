@@ -211,21 +211,29 @@ export default function ActivityForecastSection({
         </div>
       </div>
 
-      <p className="muted activity-data-ref" data-activity-data-models>
-        <strong>Experimentell:</strong> Die Kennzeichnung bleibt, bis die Live-Prüfung gegen
-        AL/AE abgeschlossen ist. Daten und Modelle: 1-Minuten-SWPC-Daten (SOLAR-1 primär,
-        IMAP-Backup füllt Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall),
-        Ziel |AL| aus OMNI-AL/AE, vier LightGBM-Modelle (H=30/60 min; Mittel mit
-        Hinge-Tail-Abbildung für H=60, oberes Quartil ohne).
-      </p>
-
-      {ok && predictions && issueMs !== null ? (
-        <div className="onset-body">
+      <details className="overview-fold">
+        <summary>
+          Daten, Modelle und Rechenweg
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
+        <p className="muted activity-data-ref" data-activity-data-models>
+          <strong>Experimentell:</strong> Die Kennzeichnung bleibt, bis die Live-Prüfung gegen
+          AL/AE abgeschlossen ist. Daten und Modelle: 1-Minuten-SWPC-Daten (SOLAR-1 primär,
+          IMAP-Backup füllt Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall),
+          Ziel |AL| aus OMNI-AL/AE, vier LightGBM-Modelle (H=30/60 min; Mittel mit
+          Hinge-Tail-Abbildung für H=60, oberes Quartil ohne).
+        </p>
+        {ok && predictions && issueMs !== null ? (
           <p className="activity-lead">
             Prognostiziert die mittlere |AL| in einem 5-Minuten-Fenster. Je Horizont zwei
             Varianten: <strong>Mittel</strong> (Tweedie 1,5; für H=60 mit oberer
             Hinge-Tail-Abbildung) und <strong>oberes Quartil</strong> (75-%-Quantil, α = 0,75).
           </p>
+        ) : null}
+      </details>
+
+      {ok && predictions && issueMs !== null ? (
+        <div className="onset-body">
           {status.watch.flags.length > 0 ? (
             <p className="muted activity-watch-warn" role="note" data-activity-watch>
               <strong>Qualitätshinweis:</strong> {status.watch.flags.join(" · ")}.
@@ -269,13 +277,19 @@ export default function ActivityForecastSection({
                   );
                 })}
               </ol>
-              <p className="muted activity-stage-note">
-                Experimentell, kein amtlicher Alarm und keine Wahrscheinlichkeit. Farbe nur
-                zusammen mit Stufe und Wert lesen. Grün heißt „nicht erhöht“ nach diesem Modell,
-                nicht Entwarnung; Rot heißt mögliche starke Aktivität, keine Aussage zu
-                Polarlichtsichtbarkeit, Dunkelheit oder Wolken. Basis: H=60-Mittel (tweedie15
-                mit Hinge-Tail-Abbildung).
-              </p>
+              <details className="overview-fold overview-fold-tight">
+                <summary>
+                  Hinweise zur Stufe
+                  <MaterialIcon name="expand_more" className="disclosure-icon" />
+                </summary>
+                <p className="muted activity-stage-note">
+                  Experimentell, kein amtlicher Alarm und keine Wahrscheinlichkeit. Farbe nur
+                  zusammen mit Stufe und Wert lesen. Grün heißt „nicht erhöht“ nach diesem Modell,
+                  nicht Entwarnung; Rot heißt mögliche starke Aktivität, keine Aussage zu
+                  Polarlichtsichtbarkeit, Dunkelheit oder Wolken. Basis: H=60-Mittel (tweedie15
+                  mit Hinge-Tail-Abbildung).
+                </p>
+              </details>
             </div>
           ) : null}
           {activityHintState &&
@@ -376,13 +390,19 @@ export default function ActivityForecastSection({
             </li>
           </ul>
 
-          <p className="onset-outdoor-note">
-            Das obere Quartil ist eine Schätzung (75 % der beobachteten 5-Minuten-Mittel liegen
-            darunter), kein fester Grenzwert und keine Garantie. Ausgabezeit ist die jüngste
-            aktive Beobachtungsminute + 1 Minute (Erdzeit), nie die Browseruhr. Für draußen gilt
-            weiterhin das 60-Minuten-Modell 3.0.0 und das Polarlicht-Oval; diese Kachel ist
-            experimentell und wird nicht mit ihnen gemischt.
-          </p>
+          <details className="overview-fold">
+            <summary>
+              Hinweise zu Quartil und Gültigkeit
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="onset-outdoor-note">
+              Das obere Quartil ist eine Schätzung (75 % der beobachteten 5-Minuten-Mittel liegen
+              darunter), kein fester Grenzwert und keine Garantie. Ausgabezeit ist die jüngste
+              aktive Beobachtungsminute + 1 Minute (Erdzeit), nie die Browseruhr. Für draußen gilt
+              weiterhin das 60-Minuten-Modell 3.0.0 und das Polarlicht-Oval; diese Kachel ist
+              experimentell und wird nicht mit ihnen gemischt.
+            </p>
+          </details>
 
           <details
             className="onset-details"
@@ -521,12 +541,24 @@ export default function ActivityForecastSection({
               Modell erneut laden
             </button>
           ) : null}
-          <p className="muted onset-note">{status.inputsText}</p>
-          <p className="muted onset-note">{status.modelNote}</p>
+          <details className="overview-fold">
+            <summary>
+              Eingaben und Modellhinweis
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="muted onset-note">{status.inputsText}</p>
+            <p className="muted onset-note">{status.modelNote}</p>
+          </details>
         </div>
       )}
 
-      <p className="muted onset-method">{status.methodNote}</p>
+      <details className="overview-fold">
+        <summary>
+          Methode und Datenstand
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
+        <p className="muted onset-method">{status.methodNote}</p>
+      </details>
     </article>
     <ActivityHistoryCard nowMs={nowMs ?? status.issueMs ?? 0} />
     </div>

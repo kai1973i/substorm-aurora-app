@@ -597,11 +597,17 @@ export default function PositiveBayIndex() {
       <div className="section-head" style={{ marginBottom: 4 }}>
         <div>
           <h3>Positivbucht-Index: unabhängige Gegenprobe</h3>
-          <p className="muted" style={{ margin: 0 }}>
-            INTERMAGNET-Stationen in mittleren Breiten. Ein positiver Magnetfeld-Ausschlag nahe
-            lokaler Mitternacht (20–04 Uhr Ortszeit) zeigt einen Substurm am Boden an – etwa
-            10–20 Minuten nach einem AL-Onset. Der Index nutzt keinen Sonnenwind und kein Modell.
-          </p>
+          <details className="overview-fold">
+            <summary>
+              So funktioniert der Index
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="muted">
+              INTERMAGNET-Stationen in mittleren Breiten. Ein positiver Magnetfeld-Ausschlag nahe
+              lokaler Mitternacht (20–04 Uhr Ortszeit) zeigt einen Substurm am Boden an – etwa
+              10–20 Minuten nach einem AL-Onset. Der Index nutzt keinen Sonnenwind und kein Modell.
+            </p>
+          </details>
         </div>
         <button
           type="button"
@@ -804,15 +810,21 @@ export default function PositiveBayIndex() {
                 .join(" · ")}
             </div>
           ) : null}
-          <p className="muted" style={{ marginTop: 8 }}>
-            Trefferfenster fest: [Ereignis − {POSITIVE_BAY_HINT_LOOKBACK_MINUTES} min, Ereignis]
-            in UTC. Onset-Prognose = archivierte Ausgabe (LightGBM/XGBoost, 15/30/60 min) ab
-            ihrer 5-%-Alarmschwelle, gezählt mit dem Zeitpunkt der Ausgabe. Boden-Hinweis =
-            Ring-Onset, gezählt mit dem Zeitpunkt des Onsets. Ein Ergebnis ist endgültig,
-            sobald beide Quellen vorliegen und das Ereignis mindestens{" "}
-            {POSITIVE_BAY_HINT_FINALIZE_MINUTES} min alt ist. Die Tageszählung gilt für den
-            laufenden UTC-Tag.
-          </p>
+          <details className="overview-fold">
+            <summary>
+              Trefferfenster und Prüfregeln
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="muted">
+              Trefferfenster fest: [Ereignis − {POSITIVE_BAY_HINT_LOOKBACK_MINUTES} min, Ereignis]
+              in UTC. Onset-Prognose = archivierte Ausgabe (LightGBM/XGBoost, 15/30/60 min) ab
+              ihrer 5-%-Alarmschwelle, gezählt mit dem Zeitpunkt der Ausgabe. Boden-Hinweis =
+              Ring-Onset, gezählt mit dem Zeitpunkt des Onsets. Ein Ergebnis ist endgültig,
+              sobald beide Quellen vorliegen und das Ereignis mindestens{" "}
+              {POSITIVE_BAY_HINT_FINALIZE_MINUTES} min alt ist. Die Tageszählung gilt für den
+              laufenden UTC-Tag.
+            </p>
+          </details>
           <div style={{ marginTop: 10 }}>
             <div className="card-label">Ereignisse der letzten 7 Tage (lokal gespeichert)</div>
             {history.length === 0 ? (
@@ -830,11 +842,17 @@ export default function PositiveBayIndex() {
                 ))}
               </ul>
             )}
-            <p className="muted" style={{ marginTop: 6, marginBottom: 0 }}>
-              Gespeichert nur in diesem Browser (Schlüssel substorm-positive-bay-v1), höchstens
-              7 Tage. Der zuletzt gültige Stand wird ebenfalls dort gehalten, damit die Kachel
-              beim Neuladen sofort etwas zeigt.
-            </p>
+            <details className="overview-fold">
+              <summary>
+                Lokale Speicherung
+                <MaterialIcon name="expand_more" className="disclosure-icon" />
+              </summary>
+              <p className="muted">
+                Gespeichert nur in diesem Browser (Schlüssel substorm-positive-bay-v1), höchstens
+                7 Tage. Der zuletzt gültige Stand wird ebenfalls dort gehalten, damit die Kachel
+                beim Neuladen sofort etwas zeigt.
+              </p>
+            </details>
           </div>
         </div>
       </div>
@@ -865,77 +883,93 @@ export default function PositiveBayIndex() {
         />
       </div>
 
-      <div className="table-scroll" style={{ marginTop: 10 }}>
-        <table>
-          <thead>
-            <tr>
-              <th>Station</th>
-              <th className="num">ΔX zuletzt</th>
-              <th className="num">Nachtsektor (20–04)</th>
-              <th className="num">Stand</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stationRows.map((r) => (
-              <tr key={r.meta.code}>
-                <td>
-                  <strong>{r.meta.code}</strong>{" "}
-                  <span className="muted">
-                    {r.meta.name} · {fmtCoords(r.meta.latitude, r.meta.longitude)}
-                  </span>
-                </td>
-                <td className="num">{fmtSigned(r.value)} nT</td>
-                <td className="num">
-                  {r.nightNow && r.nightEnd !== null
-                    ? `bis ${fmtClock(r.nightEnd)} (noch ${fmtMinutes(r.nightLeftMin ?? 0)})`
-                    : r.nextStart !== null
-                      ? `ab ${fmtClock(r.nextStart)} (in ${fmtMinutes(r.nightInMin ?? 0)})`
-                      : "nein"}
-                </td>
-                <td className="num">
-                  {r.time !== null
-                    ? `${fmtClock(r.time)}${
-                        r.ageMin !== null && r.ageMin > 5
-                          ? ` (${Math.round(r.ageMin)} min alt)`
-                          : ""
-                      }`
-                    : "keine Daten"}
-                </td>
+      <details className="overview-fold">
+        <summary>
+          Stationstabelle ({stationRows.length}{" "}
+          {stationRows.length === 1 ? "Station" : "Stationen"})
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
+        <p className="muted activity-table-hint">
+          Tabelle seitlich wischen, um alle Spalten zu sehen.
+        </p>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Station</th>
+                <th className="num">ΔX zuletzt</th>
+                <th className="num">Nachtsektor (20–04)</th>
+                <th className="num">Stand</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {stationRows.map((r) => (
+                <tr key={r.meta.code}>
+                  <td>
+                    <strong>{r.meta.code}</strong>{" "}
+                    <span className="muted">
+                      {r.meta.name} · {fmtCoords(r.meta.latitude, r.meta.longitude)}
+                    </span>
+                  </td>
+                  <td className="num">{fmtSigned(r.value)} nT</td>
+                  <td className="num">
+                    {r.nightNow && r.nightEnd !== null
+                      ? `bis ${fmtClock(r.nightEnd)} (noch ${fmtMinutes(r.nightLeftMin ?? 0)})`
+                      : r.nextStart !== null
+                        ? `ab ${fmtClock(r.nextStart)} (in ${fmtMinutes(r.nightInMin ?? 0)})`
+                        : "nein"}
+                  </td>
+                  <td className="num">
+                    {r.time !== null
+                      ? `${fmtClock(r.time)}${
+                          r.ageMin !== null && r.ageMin > 5
+                            ? ` (${Math.round(r.ageMin)} min alt)`
+                            : ""
+                        }`
+                      : "keine Daten"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
 
-      <p className="muted" style={{ marginTop: 8 }}>
-        ΔX = X (Nordkomponente) minus Median der 2 Stunden [−120, −60] min vor dem jeweiligen
-        Zeitpunkt (mindestens 30 gültige Werte). Index = größtes ΔX der Stationen im
-        Nachtsektor (lokale Zeit 20–04 Uhr, Näherung aus der Länge; mindestens eine Station mit
-        gültigem Wert nötig). Ereignis = neuer Anstieg über {POSITIVE_BAY_THRESHOLD_NT} nT mit
-        30 min Sperrzeit{""}
-        {POSITIVE_BAY_EVENT_MIN_STATIONS > 1
-          ? ` und mindestens ${POSITIVE_BAY_EVENT_MIN_STATIONS} Stationen über der Schwelle`
-          : ""}
-        ; aktiv bis {POSITIVE_BAY_ACTIVE_MINUTES} min nach dem Ereignis oder bei mindestens{" "}
-        {POSITIVE_BAY_THRESHOLD_NT} nT. Daten: INTERMAGNET „best-avail“ 1-min-Werte (xyzf) über
-        BGS GIN/HAPI, vorläufig, Quellenangabe erforderlich. Offline-Prüfung{" "}
-        {VALIDATION.period} (vor dem Testfenster, {VALIDATION.alOnsets} AL-Onsets): Bei{" "}
-        {VALIDATION.thresholdNt} nT bestätigt der Index {fmtPct(VALIDATION.confirmedShare)} der
-        Onsets; {fmtPct(VALIDATION.controlMinuteShare)} der Kontrollminuten liegen darüber.
-        Median-Peak {fmtNumber(VALIDATION.medianPeakNt, 1)} nT, Median-Zeitversatz{" "}
-        {VALIDATION.medianLagMinutes} min. Ereignisse: {fmtNumber(VALIDATION.eventsPerDay, 2)}
-        /Tag, davon {fmtPct(VALIDATION.eventMatchShare)} mit AL-Onset-Bezug (
-        {fmtNumber(VALIDATION.unmatchedEventsPerDay, 2)}/Tag ohne). Der Index fließt in kein
-        Modell ein. Für den Live-Abgleich lädt die Kachel bei Tagesereignissen zusätzlich das
-        Onset-Archiv (Branch onset-log) und den Boden-Ring (sieben Stationen). Fehlgeschlagene
-        Stationen werden einzeln erneut abgerufen. Fenster:{" "}
-        {fmtDateTime(new Date(analysis.startMs).toISOString())} bis{" "}
-        {fmtDateTime(new Date(analysis.endMs).toISOString())} · geladen um{" "}
-        {fmtDateTime(data.fetchedAt)}.
-        {failed.length > 0
-          ? ` Nicht geladen: ${failed.map((f) => `${f.code} (${f.message})`).join("; ")}.`
-          : ""}
-      </p>
+      <details className="overview-fold">
+        <summary>
+          Berechnung, Prüfung und Datenstand
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
+        <p className="muted">
+          ΔX = X (Nordkomponente) minus Median der 2 Stunden [−120, −60] min vor dem jeweiligen
+          Zeitpunkt (mindestens 30 gültige Werte). Index = größtes ΔX der Stationen im
+          Nachtsektor (lokale Zeit 20–04 Uhr, Näherung aus der Länge; mindestens eine Station mit
+          gültigem Wert nötig). Ereignis = neuer Anstieg über {POSITIVE_BAY_THRESHOLD_NT} nT mit
+          30 min Sperrzeit{" "}
+          {POSITIVE_BAY_EVENT_MIN_STATIONS > 1
+            ? ` und mindestens ${POSITIVE_BAY_EVENT_MIN_STATIONS} Stationen über der Schwelle`
+            : ""}
+          ; aktiv bis {POSITIVE_BAY_ACTIVE_MINUTES} min nach dem Ereignis oder bei mindestens{" "}
+          {POSITIVE_BAY_THRESHOLD_NT} nT. Daten: INTERMAGNET „best-avail“ 1-min-Werte (xyzf) über
+          BGS GIN/HAPI, vorläufig, Quellenangabe erforderlich. Offline-Prüfung{" "}
+          {VALIDATION.period} (vor dem Testfenster, {VALIDATION.alOnsets} AL-Onsets): Bei{" "}
+          {VALIDATION.thresholdNt} nT bestätigt der Index {fmtPct(VALIDATION.confirmedShare)} der
+          Onsets; {fmtPct(VALIDATION.controlMinuteShare)} der Kontrollminuten liegen darüber.
+          Median-Peak {fmtNumber(VALIDATION.medianPeakNt, 1)} nT, Median-Zeitversatz{" "}
+          {VALIDATION.medianLagMinutes} min. Ereignisse: {fmtNumber(VALIDATION.eventsPerDay, 2)}
+          /Tag, davon {fmtPct(VALIDATION.eventMatchShare)} mit AL-Onset-Bezug (
+          {fmtNumber(VALIDATION.unmatchedEventsPerDay, 2)}/Tag ohne). Der Index fließt in kein
+          Modell ein. Für den Live-Abgleich lädt die Kachel bei Tagesereignissen zusätzlich das
+          Onset-Archiv (Branch onset-log) und den Boden-Ring (sieben Stationen). Fehlgeschlagene
+          Stationen werden einzeln erneut abgerufen. Fenster:{" "}
+          {fmtDateTime(new Date(analysis.startMs).toISOString())} bis{" "}
+          {fmtDateTime(new Date(analysis.endMs).toISOString())} · geladen um{" "}
+          {fmtDateTime(data.fetchedAt)}.
+          {failed.length > 0
+            ? ` Nicht geladen: ${failed.map((f) => `${f.code} (${f.message})`).join("; ")}.`
+            : ""}
+        </p>
+      </details>
     </div>
   );
 }

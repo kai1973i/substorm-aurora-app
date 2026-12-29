@@ -330,13 +330,19 @@ export default function OnsetCard({
               </li>
             </ul>
 
-            <p className="onset-outdoor-note">
-              Für draußen: Das ist die Wahrscheinlichkeit eines Substurm-Onsets irgendwo im
-              Polarlichtoval – keine lokale Sichtvorhersage. Die Schwellen zielen im
-              Kalibrierungsfenster auf ein 5-%-Alarmbudget, nicht auf 5 % Onset-Wahrscheinlichkeit;
-              die Ampel ist kein amtlicher Alarm. Basisraten Kalibrierfenster: 15 min {pct(baseRates[15])}{" "}
-              · 30 min {pct(baseRates[30])} · 60 min {pct(baseRates[60])}.
-            </p>
+            <details className="overview-fold">
+              <summary>
+                Hinweise zur Lesart
+                <MaterialIcon name="expand_more" className="disclosure-icon" />
+              </summary>
+              <p className="onset-outdoor-note">
+                Für draußen: Das ist die Wahrscheinlichkeit eines Substurm-Onsets irgendwo im
+                Polarlichtoval – keine lokale Sichtvorhersage. Die Schwellen zielen im
+                Kalibrierungsfenster auf ein 5-%-Alarmbudget, nicht auf 5 % Onset-Wahrscheinlichkeit;
+                die Ampel ist kein amtlicher Alarm. Basisraten Kalibrierfenster: 15 min {pct(baseRates[15])}{" "}
+                · 30 min {pct(baseRates[30])} · 60 min {pct(baseRates[60])}.
+              </p>
+            </details>
           </div>
 
           <details className="onset-details">
@@ -344,6 +350,9 @@ export default function OnsetCard({
               Werte, Schwellen und Prüfdetails
               <MaterialIcon name="expand_more" className="disclosure-icon" />
             </summary>
+            <p className="muted activity-table-hint">
+              Tabelle seitlich wischen, um alle Spalten zu sehen.
+            </p>
             <div className="table-scroll onset-table-wrap">
               <table
                 className="onset-table"
@@ -478,12 +487,24 @@ export default function OnsetCard({
               Modell erneut laden
             </button>
           ) : null}
-          <p className="muted onset-note">{status.inputsText}</p>
-          <p className="muted onset-note">{status.modelNote}</p>
+          <details className="overview-fold">
+            <summary>
+              Eingaben und Modellhinweis
+              <MaterialIcon name="expand_more" className="disclosure-icon" />
+            </summary>
+            <p className="muted onset-note">{status.inputsText}</p>
+            <p className="muted onset-note">{status.modelNote}</p>
+          </details>
         </div>
       )}
 
-      <p className="muted onset-method">{status.methodNote}</p>
+      <details className="overview-fold">
+        <summary>
+          Methode und Datenstand
+          <MaterialIcon name="expand_more" className="disclosure-icon" />
+        </summary>
+        <p className="muted onset-method">{status.methodNote}</p>
+      </details>
     </article>
   );
 }

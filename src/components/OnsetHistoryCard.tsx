@@ -634,24 +634,33 @@ export default function OnsetHistoryCard({
                 </span>
               ) : null}
             </p>
-            <p className="muted onset-history-baserate">
-              Basisrate (Kalibrierfenster 2025-11–2026-10):{" "}
-              {activeHorizons
-                .map((horizon) => `${horizon} min ${fmtPct(baseRates[horizon])}`)
-                .join(" · ")}{" "}
-              · Schwellen: 5-%-Alarmbudget, vorläufig.
-            </p>
-            <p className="muted onset-history-note">
-              {activeView.mode === "archive"
-                ? "Archiv: tatsächlich ausgegebene Prognosen im ca. 15-Minuten-Takt; Lücken bleiben Lücken, keine Interpolation. Fehlende Workflow-Läufe erscheinen als Bruch."
-                : `Rückblick: mit den eingefrorenen Modellen aus den aktuellen SWPC-Rohdaten neu berechnet; Lücken bleiben Lücken, keine Interpolation. SWPC liefert etwa 24 h – am Anfang fehlt meist die 120-Minuten-Vorgeschichte.`}
-            </p>
+            <details className="overview-fold">
+              <summary>
+                Basisraten und Hinweise
+                <MaterialIcon name="expand_more" className="disclosure-icon" />
+              </summary>
+              <p className="muted onset-history-baserate">
+                Basisrate (Kalibrierfenster 2025-11–2026-10):{" "}
+                {activeHorizons
+                  .map((horizon) => `${horizon} min ${fmtPct(baseRates[horizon])}`)
+                  .join(" · ")}{" "}
+                · Schwellen: 5-%-Alarmbudget, vorläufig.
+              </p>
+              <p className="muted onset-history-note">
+                {activeView.mode === "archive"
+                  ? "Archiv: tatsächlich ausgegebene Prognosen im ca. 15-Minuten-Takt; Lücken bleiben Lücken, keine Interpolation. Fehlende Workflow-Läufe erscheinen als Bruch."
+                  : `Rückblick: mit den eingefrorenen Modellen aus den aktuellen SWPC-Rohdaten neu berechnet; Lücken bleiben Lücken, keine Interpolation. SWPC liefert etwa 24 h – am Anfang fehlt meist die 120-Minuten-Vorgeschichte.`}
+              </p>
+            </details>
 
             <details className="onset-details onset-history-details">
               <summary>
                 Werte als Tabelle
                 <MaterialIcon name="expand_more" className="disclosure-icon" />
               </summary>
+              <p className="muted activity-table-hint">
+                Tabelle seitlich wischen, um alle Spalten zu sehen.
+              </p>
               {showPointTable ? (
                 <div className="table-scroll onset-values-wrap">
                   <table

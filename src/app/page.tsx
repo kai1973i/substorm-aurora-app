@@ -1412,22 +1412,28 @@ export default function Home() {
                 <div className="section-head live-section-head">
                   <div>
                     <h2>Daten &amp; Modelle</h2>
-                    <p className="muted">
-                      NOAA-SWPC-Echtzeitdaten am L1-Punkt (SOLAR-1 primär, IMAP-Backup füllt
-                      Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall;
-                      je 5-Minuten-Bin genau eine Quelle, DSCOVR nie verwendet). Hauptmodell
-                      ist das 60-Minuten-Modell 3.0.0 (Fenster nach Ankunft des Sonnenwinds an der
-                      Erde).
-                      Das Polarlicht-Oval und die kompakte Aktivitätsampel stehen im Bereich
-                      „Übersicht“. Die ausführliche experimentelle Aktivitätsprognose |AL|
-                      (30/60 min, LightGBM) mit Daten und Modellen, WINDMI, Solarwind, Diagramm
-                      und das zweite Modell (v5: Substurm-Onset, 15/30/60 min, LightGBM + XGBoost)
-                      stehen hier als Details. Die Modelle werden nicht gemischt. Der
-                      Positivbucht-Index aus INTERMAGNET-Stationen in mittleren Breiten steht
-                      unten als unabhängige Gegenprobe bereit: Er zeigt nachträglich, ob ein
-                      Substurm am Boden sichtbar war, prüft je Ereignis einen Hinweis der App in
-                      den 30 Minuten davor und fließt in kein Modell ein.
-                    </p>
+                    <details className="overview-fold">
+                      <summary>
+                        Überblick und Einordnung
+                        <MaterialIcon name="expand_more" className="disclosure-icon" />
+                      </summary>
+                      <p className="muted">
+                        NOAA-SWPC-Echtzeitdaten am L1-Punkt (SOLAR-1 primär, IMAP-Backup füllt
+                        Lücken von SOLAR-1 und ist gekennzeichnet, ACE als letzter Rückfall;
+                        je 5-Minuten-Bin genau eine Quelle, DSCOVR nie verwendet). Hauptmodell
+                        ist das 60-Minuten-Modell 3.0.0 (Fenster nach Ankunft des Sonnenwinds an der
+                        Erde).
+                        Das Polarlicht-Oval und die kompakte Aktivitätsampel stehen im Bereich
+                        „Übersicht“. Die ausführliche experimentelle Aktivitätsprognose |AL|
+                        (30/60 min, LightGBM) mit Daten und Modellen, WINDMI, Solarwind, Diagramm
+                        und das zweite Modell (v5: Substurm-Onset, 15/30/60 min, LightGBM + XGBoost)
+                        stehen hier als Details. Die Modelle werden nicht gemischt. Der
+                        Positivbucht-Index aus INTERMAGNET-Stationen in mittleren Breiten steht
+                        unten als unabhängige Gegenprobe bereit: Er zeigt nachträglich, ob ein
+                        Substurm am Boden sichtbar war, prüft je Ereignis einen Hinweis der App in
+                        den 30 Minuten davor und fließt in kein Modell ein.
+                      </p>
+                    </details>
                   </div>
                 </div>
 
@@ -1528,6 +1534,9 @@ export default function Home() {
                   Was treibt die Wahrscheinlichkeit? (größte Beiträge)
                   <MaterialIcon name="expand_more" className="disclosure-icon" />
                 </summary>
+                <p className="muted activity-table-hint">
+                  Tabelle seitlich wischen, um alle Spalten zu sehen.
+                </p>
                 <div className="table-scroll">
                 <table>
                   <thead>
@@ -1579,14 +1588,20 @@ export default function Home() {
                     Zweites Modell (v5): Substurm-Onset-Prognose 15 / 30 / 60 min mit Verlauf
                     <MaterialIcon name="expand_more" className="disclosure-icon" />
                   </summary>
-                  <p className="muted secondary-model-intro">
-                    Zusätzliches, eingefrorenes Modell (LightGBM + XGBoost) aus 1-Minuten-Rohdaten
-                    der aktiven SWPC-Quelle. Für draußen gilt das 60-Minuten-Modell 3.0.0 im
-                    Bereich „Übersicht“; die Modelle werden nicht gemischt. Die Modellgewichte
-                    (ca. 16,8 MB) werden für die Übersicht oder diesen Bereich geladen, sobald
-                    Live-Daten vorliegen; die ausführliche Kachel und der Verlauf bleiben in
-                    diesem Details-Aufklapper.
-                  </p>
+                  <details className="overview-fold">
+                    <summary>
+                      Hinweise zum zweiten Modell
+                      <MaterialIcon name="expand_more" className="disclosure-icon" />
+                    </summary>
+                    <p className="muted secondary-model-intro">
+                      Zusätzliches, eingefrorenes Modell (LightGBM + XGBoost) aus 1-Minuten-Rohdaten
+                      der aktiven SWPC-Quelle. Für draußen gilt das 60-Minuten-Modell 3.0.0 im
+                      Bereich „Übersicht“; die Modelle werden nicht gemischt. Die Modellgewichte
+                      (ca. 16,8 MB) werden für die Übersicht oder diesen Bereich geladen, sobald
+                      Live-Daten vorliegen; die ausführliche Kachel und der Verlauf bleiben in
+                      diesem Details-Aufklapper.
+                    </p>
+                  </details>
                   {onsetDetailsOpen ? (
                     <OnsetLiveSection
                       live={live.onset}
