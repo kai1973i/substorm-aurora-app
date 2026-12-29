@@ -8,6 +8,7 @@ import {
   checkPositiveBayEvents,
   fetchPositiveBay,
   isNightSector,
+  localMinutesOfDay,
   nextNightSectorStartMs,
   nightSectorStations,
   POSITIVE_BAY_ACTIVE_MINUTES,
@@ -16,6 +17,8 @@ import {
   POSITIVE_BAY_HINT_FINALIZE_MINUTES,
   POSITIVE_BAY_HINT_LOOKBACK_MINUTES,
   POSITIVE_BAY_LONG_WINDOW_MINUTES,
+  POSITIVE_BAY_NIGHT_END_HOUR,
+  POSITIVE_BAY_NIGHT_START_HOUR,
   POSITIVE_BAY_STATIONS,
   POSITIVE_BAY_THRESHOLD_NT,
   POSITIVE_BAY_VALIDATION,
@@ -166,6 +169,17 @@ function nextNightInfo(now: number) {
     .map((s) => ({ station: s, at: nextNightSectorStartMs(s.longitude, now) }))
     .sort((a, b) => a.at - b.at);
   return notNight;
+}
+
+/** End of the current night sector (local 04:00) for a station inside it. */
+function nightSectorEndMs(longitude: number, timeMs: number): number {
+  const minuteStart = Math.floor(timeMs / MINUTE_MS) * MINUTE_MS;
+  if (!isNightSector(longitude, minuteStart)) return minuteStart;
+  const local = localMinutesOfDay(longitude, minuteStart);
+  const startMin = POSITIVE_BAY_NIGHT_START_HOUR * 60;
+  const endMin = POSITIVE_BAY_NIGHT_END_HOUR * 60;
+  const delta = local >= startMin ? 1440 - local + endMin : endMin - local;
+  return minuteStart + delta * MINUTE_MS;
 }
 
 export default function PositiveBayIndex() {
@@ -356,6 +370,7 @@ export default function PositiveBayIndex() {
       const time = idx >= 0 ? analysis.times[idx] : null;
       const nightNow = isNightSector(meta.longitude, analysis.endMs);
       const nextStart = nightNow ? null : nextNightSectorStartMs(meta.longitude, now);
+      const nightEnd = nightNow ? nightSectorEndMs(meta.longitude, now) : null;
       return {
         meta,
         value: idx >= 0 && d ? d[idx] : null,
@@ -364,6 +379,8 @@ export default function PositiveBayIndex() {
         nightNow,
         nextStart,
         nightInMin: nextStart !== null ? (nextStart - now) / 60_000 : null,
+        nightEnd,
+        nightLeftMin: nightEnd !== null ? (nightEnd - now) / 60_000 : null,
       };
     });
   }, [result]);
@@ -497,6 +514,10 @@ export default function PositiveBayIndex() {
   const { analysis, state, data } = result;
   const stale = state.ageMinutes === null || state.ageMinutes > STALE_MINUTES;
   const nightNow = nightSectorStations(analysis.endMs);
+  const nightLeaving = nightNow.map((s) => ({
+    station: s,
+    at: nightSectorEndMs(s.longitude, result.now),
+  }));
   const upcoming = nextNightInfo(result.now);
   const nextStation = upcoming[0] ?? null;
   const staleUnavailable = state.indexTime === null || state.stationCountNow === 0;
@@ -642,7 +663,13 @@ export default function PositiveBayIndex() {
             <dt>Nachtsektor jetzt</dt>
             <dd>
               {nightNow.length > 0
-                ? nightNow.map((s) => s.code).join(", ")
+                ? nightLeaving.map((n, i) => (
+                    <span key={n.station.code}>
+                      {i > 0 ? ", " : ""}
+                      {n.station.code} bis {fmtClock(n.at)} (noch{" "}
+                      {fmtMinutes((n.at - result.now) / MINUTE_MS)})
+                    </span>
+                  ))
                 : "keine Station"}
               {nextStation
                 ? ` · nächste: ${nextStation.station.code} in ${fmtMinutes(
@@ -803,8 +830,8 @@ export default function PositiveBayIndex() {
                 </td>
                 <td className="num">{fmtSigned(r.value)} nT</td>
                 <td className="num">
-                  {r.nightNow
-                    ? "ja"
+                  {r.nightNow && r.nightEnd !== null
+                    ? `bis ${fmtClock(r.nightEnd)} (noch ${fmtMinutes(r.nightLeftMin ?? 0)})`
                     : r.nextStart !== null
                       ? `ab ${fmtClock(r.nextStart)} (in ${fmtMinutes(r.nightInMin ?? 0)})`
                       : "nein"}
