@@ -1,5 +1,19 @@
 [
   {
+    "version": "8.4.0",
+    "date": "2026-12-29",
+    "build": "eb8abc1",
+    "changes": [
+      "Positivbucht-Index unter Daten & Modelle anzeigen."
+    ],
+    "notes": [
+      {
+        "text": "Positivbucht-Index unter Daten & Modelle anzeigen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "8.3.3",
     "date": "2026-12-28",
     "build": "3f70811",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "MIT-Lizenz für das Repository ergänzen.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "4.2.1",
-    "date": "2026-12-27",
-    "build": "af9c28d",
-    "changes": [
-      "GitHub-Wiki im README verlinken."
-    ],
-    "notes": [
-      {
-        "text": "GitHub-Wiki im README verlinken.",
         "category": "verbessert"
       }
     ]
