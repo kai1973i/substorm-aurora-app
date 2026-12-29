@@ -2,8 +2,11 @@
  * Local browser storage for the positive-bay card (app-only).
  *
  * One localStorage entry, `substorm-positive-bay-v1`:
- * - events: positive bay events of the last 7 days seen while the card loaded
- *   (UTC time, peak in nT, number of strong stations and night-sector stations).
+ * - events: positive bay events of the last 7 days (UTC time, peak in nT, number of
+ *   strong stations and night-sector stations). The first load fills older days
+ *   from GIN data; later loads merge the recent window.
+ * - historyFrom / historyTo: covered time range so older days are fetched only
+ *   when the stored history does not cover the rolling 7-day window.
  * - snapshot: last valid display state (status values and the 24-hour chart) so
  *   the card shows something immediately after a reload.
  *
@@ -12,6 +15,7 @@
 export const POSITIVE_BAY_STORAGE_KEY = "substorm-positive-bay-v1";
 export const POSITIVE_BAY_HISTORY_DAYS = 7;
 const DAY_MS = 86_400_000;
+const MINUTE_MS = 60_000;
 
 export interface PositiveBayHistoryEvent {
   /** Event time in ms (UTC). */
@@ -46,12 +50,18 @@ export interface PositiveBayStored {
   version: 1;
   events: PositiveBayHistoryEvent[];
   snapshot: PositiveBaySnapshot | null;
+  /** Earliest time (UTC ms) for which the stored history is complete, or null. */
+  historyFrom?: number | null;
+  /** Latest time (UTC ms) for which the stored history is complete, or null. */
+  historyTo?: number | null;
 }
 
 export const EMPTY_POSITIVE_BAY_STORED: PositiveBayStored = {
   version: 1,
   events: [],
   snapshot: null,
+  historyFrom: null,
+  historyTo: null,
 };
 
 function finiteOrNull(value: unknown): number | null {
@@ -120,10 +130,33 @@ export function parsePositiveBayStored(raw: string | null): PositiveBayStored {
       version: 1,
       events,
       snapshot: parseSnapshot(v.snapshot),
+      historyFrom: finiteOrNull(v.historyFrom),
+      historyTo: finiteOrNull(v.historyTo),
     };
   } catch {
     return EMPTY_POSITIVE_BAY_STORED;
   }
+}
+
+/**
+ * True if the stored history does not cover the rolling 7-day window.
+ * historyFrom is the start of the last full backfill; historyTo is the end of the
+ * latest successful load (normal loads cover recentCoverMs).
+ */
+export function needsPositiveBayHistoryBackfill(
+  stored: Pick<PositiveBayStored, "historyFrom" | "historyTo">,
+  nowMs: number,
+  recentCoverMs: number,
+): boolean {
+  const from = nowMs - POSITIVE_BAY_HISTORY_DAYS * DAY_MS;
+  const historyFrom = stored.historyFrom;
+  const historyTo = stored.historyTo;
+  if (historyFrom === null || historyFrom === undefined) return true;
+  if (historyTo === null || historyTo === undefined) return true;
+  if (historyTo < historyFrom) return true;
+  if (historyFrom > from + MINUTE_MS) return true;
+  if (nowMs - historyTo > recentCoverMs) return true;
+  return false;
 }
 
 /** Filter history to the last 7 days relative to nowMs and drop duplicates. */

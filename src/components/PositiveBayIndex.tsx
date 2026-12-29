@@ -41,6 +41,8 @@ import {
 } from "@/lib/positive-bay-hints";
 import {
   mergePositiveBayHistory,
+  needsPositiveBayHistoryBackfill,
+  POSITIVE_BAY_HISTORY_DAYS,
   readPositiveBayStored,
   writePositiveBayStored,
   type PositiveBayHistoryEvent,
@@ -60,6 +62,8 @@ interface Result {
 const REFRESH_MS = 120_000;
 const STALE_MINUTES = 90;
 const MINUTE_MS = 60_000;
+/** 7 days plus 3 h lead for the baseline and event boundary, including this minute. */
+const HISTORY_FETCH_MINUTES = POSITIVE_BAY_HISTORY_DAYS * 24 * 60 + 180 + 1;
 const VALIDATION = POSITIVE_BAY_VALIDATION.mayOct2026;
 /** 5 % alarm-budget threshold per archive series (same values as the Onset card). */
 const ONSET_THRESHOLDS = ONSET_ARCHIVE_SERIES.map(
@@ -216,7 +220,15 @@ export default function PositiveBayIndex() {
       const windowMinutes = loadDay
         ? Math.max(dayMinutes, POSITIVE_BAY_LONG_WINDOW_MINUTES)
         : POSITIVE_BAY_LONG_WINDOW_MINUTES;
-      let data = await fetchPositiveBay(now, windowMinutes);
+      const needsBackfill = needsPositiveBayHistoryBackfill(
+        storedRef.current,
+        now,
+        (POSITIVE_BAY_LONG_WINDOW_MINUTES - 1) * MINUTE_MS,
+      );
+      const fetchMinutes = needsBackfill
+        ? Math.max(windowMinutes, HISTORY_FETCH_MINUTES)
+        : windowMinutes;
+      let data = await fetchPositiveBay(now, fetchMinutes);
       if (data.series.length === 0) {
         throw new Error("Keine Station liefert Daten");
       }
@@ -224,7 +236,7 @@ export default function PositiveBayIndex() {
       if (data.failed.length > 0 && data.failed.length < POSITIVE_BAY_STATIONS.length) {
         const failedCodes = data.failed.map((f) => f.code);
         await new Promise((resolve) => window.setTimeout(resolve, 800));
-        const retry = await fetchPositiveBay(now, windowMinutes, failedCodes);
+        const retry = await fetchPositiveBay(now, fetchMinutes, failedCodes);
         if (retry.series.length > 0) {
           const byCode = new Map(data.series.map((s) => [s.code, s]));
           for (const s of retry.series) byCode.set(s.code, s);
@@ -240,23 +252,46 @@ export default function PositiveBayIndex() {
       setResult({ data, analysis, state, now });
 
       // Keep a 7-day event history in localStorage and merge the current window.
+      // On the first load (or after a gap) fill older days from the same GIN data.
+      const previousStored = storedRef.current;
+      let backfillFrom: number | null = null;
       const incoming: PositiveBayHistoryEvent[] = analysis.eventDetails.map((d) => ({
         time: d.time,
         peakNt: d.peakNt,
         strongStations: d.strongStations,
         nightStations: d.nightStations,
       }));
-      const historyMerged = mergePositiveBayHistory(
-        storedRef.current.events,
-        incoming,
-        now,
-      );
+      if (needsBackfill) {
+        const historyAnalysis = analyzePositiveBay(data.series, now, HISTORY_FETCH_MINUTES);
+        backfillFrom = historyAnalysis.startMs;
+        for (const d of historyAnalysis.eventDetails) {
+          incoming.push({
+            time: d.time,
+            peakNt: d.peakNt,
+            strongStations: d.strongStations,
+            nightStations: d.nightStations,
+          });
+        }
+      }
+      const historyMerged = mergePositiveBayHistory(previousStored.events, incoming, now);
       const todayEvents = historyMerged
         .filter((e) => e.time >= todayStart && e.time <= now)
         .map((e) => e.time);
       dayEventsRef.current = todayEvents;
       setDayEvents(todayEvents);
       setHistory(historyMerged);
+
+      let historyFrom = previousStored.historyFrom ?? null;
+      let historyTo = previousStored.historyTo ?? null;
+      if (needsBackfill) {
+        // Only mark the full range as covered when every station answered.
+        if (backfillFrom !== null && data.failed.length === 0) {
+          historyFrom = backfillFrom;
+          historyTo = now;
+        }
+      } else {
+        historyTo = now;
+      }
 
       const chartFrom = Math.max(0, analysis.times.length - POSITIVE_BAY_CHART_MINUTES);
       const snapshot: PositiveBaySnapshot = {
@@ -276,7 +311,13 @@ export default function PositiveBayIndex() {
         analysisStartMs: analysis.startMs,
         analysisEndMs: analysis.endMs,
       };
-      storedRef.current = { version: 1, events: historyMerged, snapshot };
+      storedRef.current = {
+        version: 1,
+        events: historyMerged,
+        snapshot,
+        historyFrom,
+        historyTo,
+      };
       writePositiveBayStored(storedRef.current);
       setCached(snapshot);
       if (loadDay) dayLoadedRef.current = true;

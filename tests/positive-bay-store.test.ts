@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   EMPTY_POSITIVE_BAY_STORED,
   mergePositiveBayHistory,
+  needsPositiveBayHistoryBackfill,
   parsePositiveBayStored,
   serializePositiveBayStored,
   trimPositiveBayHistory,
@@ -69,10 +70,18 @@ test("parse and serialize keep events and the cached 24 h snapshot", () => {
     analysisStartMs: now - 26 * 60 * MIN,
     analysisEndMs: now - MIN,
   };
-  const stored = { version: 1 as const, events: [event(now - 30 * MIN)], snapshot };
+  const stored = {
+    version: 1 as const,
+    events: [event(now - 30 * MIN)],
+    snapshot,
+    historyFrom: now - 7 * DAY - 3 * 60 * MIN,
+    historyTo: now - MIN,
+  };
   const round = parsePositiveBayStored(serializePositiveBayStored(stored));
   assert.deepEqual(round.events, stored.events);
   assert.deepEqual(round.snapshot, snapshot);
+  assert.equal(round.historyFrom, stored.historyFrom);
+  assert.equal(round.historyTo, stored.historyTo);
 
   assert.deepEqual(parsePositiveBayStored(null), EMPTY_POSITIVE_BAY_STORED);
   assert.deepEqual(parsePositiveBayStored("{broken"), EMPTY_POSITIVE_BAY_STORED);
@@ -92,4 +101,39 @@ test("parse and serialize keep events and the cached 24 h snapshot", () => {
   assert.deepEqual(partialEvent.events, [
     { time: 123, peakNt: 20, strongStations: 0, nightStations: 0 },
   ]);
+  assert.equal(partialEvent.historyFrom, null);
+  assert.equal(partialEvent.historyTo, null);
+});
+
+test("history backfill is needed without coverage, for a short range or after a gap", () => {
+  const now = Date.parse("2026-06-10T12:00:00Z");
+  const recentCoverMs = 26 * 60 * MIN;
+  const fullFrom = now - 7 * DAY - 3 * 60 * MIN;
+  // New browser or stored data from before coverage was tracked.
+  assert.equal(needsPositiveBayHistoryBackfill({ historyFrom: null, historyTo: null }, now, recentCoverMs), true);
+  assert.equal(needsPositiveBayHistoryBackfill({}, now, recentCoverMs), true);
+  // Full coverage, recent end updated by a normal load.
+  assert.equal(
+    needsPositiveBayHistoryBackfill({ historyFrom: fullFrom, historyTo: now - 2 * MIN }, now, recentCoverMs),
+    false,
+  );
+  // Stored history starts inside the rolling 7-day window.
+  assert.equal(
+    needsPositiveBayHistoryBackfill({ historyFrom: now - 6 * DAY, historyTo: now }, now, recentCoverMs),
+    true,
+  );
+  // App was closed longer than the recent window covers.
+  assert.equal(
+    needsPositiveBayHistoryBackfill(
+      { historyFrom: fullFrom, historyTo: now - 27 * 60 * MIN },
+      now,
+      recentCoverMs,
+    ),
+    true,
+  );
+  // Corrupt range.
+  assert.equal(
+    needsPositiveBayHistoryBackfill({ historyFrom: now, historyTo: now - DAY }, now, recentCoverMs),
+    true,
+  );
 });
