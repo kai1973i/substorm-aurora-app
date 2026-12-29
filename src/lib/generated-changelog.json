@@ -1,5 +1,19 @@
 [
   {
+    "version": "11.0.0",
+    "date": "2026-12-29",
+    "build": "e25feaa",
+    "changes": [
+      "SNK über NRCan-FDSN als Kanada-Ersatz für FCC im Breitengrad-Ring."
+    ],
+    "notes": [
+      {
+        "text": "SNK über NRCan-FDSN als Kanada-Ersatz für FCC im Breitengrad-Ring.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "10.2.0",
     "date": "2026-12-29",
     "build": "331e404",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "Doku: IMAP-Backup im README beschreiben.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "8.2.0",
-    "date": "2026-12-28",
-    "build": "8ba6317",
-    "changes": [
-      "IMAP-Backup füllt Lücken von SOLAR-1 kenntlich."
-    ],
-    "notes": [
-      {
-        "text": "IMAP-Backup füllt Lücken von SOLAR-1 kenntlich.",
         "category": "verbessert"
       }
     ]
