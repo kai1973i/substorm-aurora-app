@@ -75,10 +75,6 @@ interface Props {
   onRetryModels: () => void;
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
 function fmtPct(value: number | null, digits = 1): string {
   if (value === null || !Number.isFinite(value)) return "–";
   return `${(value * 100).toLocaleString("de-DE", {

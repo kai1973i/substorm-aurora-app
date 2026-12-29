@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import type { AuroralOval } from "@/lib/auroral-oval";
 
 interface AuroralOvalChartProps {

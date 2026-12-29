@@ -100,12 +100,6 @@ function fmtNum(x: number | null | undefined, digits = 1): string {
   });
 }
 
-function fmtSigned(x: number | null | undefined, digits = 1): string {
-  if (x === null || x === undefined || !Number.isFinite(x)) return "–";
-  const s = fmtNum(Math.abs(x), digits);
-  return `${x >= 0 ? "+" : "−"}${s}`;
-}
-
 function fmtPct(x: number | null | undefined, digits = 1): string {
   if (x === null || x === undefined || !Number.isFinite(x)) return "–";
   return `${fmtNum(x * 100, digits)} %`;

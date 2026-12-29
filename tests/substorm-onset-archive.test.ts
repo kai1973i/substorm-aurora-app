@@ -47,7 +47,6 @@ import {
   sourceSwitchCount,
   summarizeGaps,
   visibleModels,
-  type OnsetSeriesPoint,
 } from "../src/lib/substorm-onset-series.ts";
 import { buildOnsetSummary } from "../src/lib/substorm-onset-summary.ts";
 import {

@@ -8,7 +8,6 @@ import {
   NIGHT_WINDOW_PRECIP_PROB_MAX_PCT,
   formatNightMoment as fmtMoment,
   formatNightWindowRange as fmtWindowRange,
-  formatUtcClock as utcClock,
   formatWindowHours as fmtHours,
   type TwilightSummary,
 } from "@/lib/night-windows";

@@ -561,7 +561,6 @@ export default function PositiveBayIndex() {
   }));
   const upcoming = nextNightInfo(result.now);
   const nextStation = upcoming[0] ?? null;
-  const staleUnavailable = state.indexTime === null || state.stationCountNow === 0;
   const peakMeta =
     state.peakStation !== null
       ? POSITIVE_BAY_STATIONS.find((s) => s.code === state.peakStation) ?? null

@@ -256,7 +256,6 @@ export default function OnsetHistoryChart({
     (_, i) => tMin + ((tMax - tMin) * i) / xTicks,
   );
   const axisFont = narrow ? 17 : 13;
-  const smallFont = narrow ? 14 : 11.5;
   const strokeWidth = narrow ? 2.6 : 2.2;
 
   const pointsInView = observedOnsetsMs.filter((t) => t >= tMin && t <= tMax);

@@ -200,7 +200,6 @@ export function onsetRevisionStats(
       if (times[mid] <= t) lo = mid;
       else hi = mid;
     }
-    const candidateA = lo;
     const candidateB = Math.abs(times[hi] - t) < Math.abs(times[lo] - t) ? hi : lo;
     if (Math.abs(times[candidateB] - t) > maxOffsetMs) continue;
     let comparedHere = false;
