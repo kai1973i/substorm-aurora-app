@@ -2,34 +2,39 @@
 
 import { useEffect, useState } from "react";
 import MaterialIcon from "@/components/MaterialIcon";
-import { APP_BUILD, APP_BUILD_TIME, APP_VERSION, formatBuildId } from "@/lib/app-version";
+import {
+  APP_BUILD,
+  APP_BUILD_SEQUENCE,
+  APP_BUILD_TIME,
+  APP_VERSION,
+  formatBuildId,
+} from "@/lib/app-version";
 import { APP_CHANGE_CATEGORY_LABELS, appLinkHref } from "@/lib/app-release-notes";
 import {
   fetchPwaVersionInfo,
+  pwaReloadUrl,
   pwaVersionUrl,
   reconcilePwaUpdate,
   type PwaVersionInfo,
 } from "@/lib/pwa-update";
 
 const CHECK_INTERVAL_MS = 15 * 60_000;
+const MIN_CHECK_SPACING_MS = 60_000;
+const RELOAD_FALLBACK_MS = 10_000;
 const CURRENT_INFO: PwaVersionInfo = {
   version: APP_VERSION,
   build: APP_BUILD,
   builtAt: APP_BUILD_TIME,
+  ...(APP_BUILD_SEQUENCE !== null ? { sequence: APP_BUILD_SEQUENCE } : {}),
 };
 
-/** True only in the installed standalone app, including iOS home-screen web apps. */
-function isInstalledStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia?.("(display-mode: standalone)").matches) return true;
-  return (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-}
-
 /**
- * Checks the same-origin static version.json while the installed PWA is open.
- * Shows a single reload hint when a newer build exists. Silent on errors and
- * inactive in normal browser tabs; no service worker, push service or storage.
- * The notes can be collapsed and "Später" hides the hint for this session only.
+ * Checks the same-origin static version.json while the app is open, in normal
+ * browser tabs and in the installed PWA. Return events are throttled to one
+ * request per minute and the regular interval is 15 minutes. Shows a single
+ * reload hint when a newer deployment exists. Silent on errors; no service
+ * worker registration, push service or storage. The notes can be collapsed
+ * and "Später" hides the hint for this session only.
  */
 export default function PwaUpdateNotice() {
   const [update, setUpdate] = useState<PwaVersionInfo | null>(null);
@@ -38,13 +43,16 @@ export default function PwaUpdateNotice() {
   const [postponed, setPostponed] = useState<Pick<PwaVersionInfo, "version" | "build"> | null>(null);
 
   useEffect(() => {
-    if (!isInstalledStandalone()) return;
     let cancelled = false;
     let inFlight = false;
+    let lastCheckAt = 0;
     const controller = new AbortController();
 
-    const check = async () => {
+    const check = async (force = false) => {
       if (cancelled || inFlight) return;
+      const now = Date.now();
+      if (!force && now - lastCheckAt < MIN_CHECK_SPACING_MS) return;
+      lastCheckAt = now;
       inFlight = true;
       try {
         const remote = await fetchPwaVersionInfo(
@@ -65,17 +73,29 @@ export default function PwaUpdateNotice() {
     const onVisible = () => {
       if (document.visibilityState === "visible") void check();
     };
+    const onPageShow = () => void check();
+    const onFocus = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    const onOnline = () => void check(true);
+    const onInterval = () => {
+      if (document.visibilityState === "visible") void check(true);
+    };
 
-    void check();
-    const timer = window.setInterval(() => void check(), CHECK_INTERVAL_MS);
+    void check(true);
+    const timer = window.setInterval(onInterval, CHECK_INTERVAL_MS);
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("online", onVisible);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("focus", onFocus);
     return () => {
       cancelled = true;
       controller.abort();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("online", onVisible);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("focus", onFocus);
     };
   }, []);
 
@@ -87,6 +107,12 @@ export default function PwaUpdateNotice() {
     setReloading(false);
   }, [update?.build, update?.version]);
 
+  useEffect(() => {
+    if (!reloading) return;
+    const timer = window.setTimeout(() => setReloading(false), RELOAD_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [reloading]);
+
   if (!update || (postponed?.build === update.build && postponed.version === update.version)) return null;
 
   const hasNotes = Boolean(update.notes && update.notes.length > 0);
@@ -96,9 +122,7 @@ export default function PwaUpdateNotice() {
   const reload = () => {
     setReloading(true);
     try {
-      const target = new URL(window.location.href);
-      target.searchParams.set("reload", update.build.slice(0, 7) || "new");
-      window.location.replace(target.toString());
+      window.location.replace(pwaReloadUrl(window.location.href, update.build));
     } catch {
       window.location.reload();
     }

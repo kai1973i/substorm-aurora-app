@@ -234,11 +234,12 @@ export default function PrivacyNotice() {
             Browser selbst (auch im Web Worker). Ergebnisse bleiben auf dem Gerät.
           </li>
           <li>
-            <strong>Update-Hinweis:</strong> Nur die installierte App prüft beim Start, beim
-            Zurückkehren in den Vordergrund und danach alle 15 Minuten die statische Datei{" "}
-            <code>version.json</code> der eigenen Seite (GitHub Pages). Dabei werden nur die
-            üblichen Verbindungsdaten übertragen; es gibt keine Abfrage bei einem weiteren
-            Dienst und keine Speicherung.
+            <strong>Update-Hinweis:</strong> Die App prüft in jedem Tab und in der installierten
+            App beim Start, beim Zurückkehren in den Vordergrund, bei Fokus- oder Seitenwechsel,
+            nach „online“ und danach alle 15 Minuten die statische Datei{" "}
+            <code>version.json</code> der eigenen Seite (GitHub Pages); Rückkehr-Prüfungen
+            laufen höchstens einmal pro Minute. Dabei werden nur die üblichen Verbindungsdaten
+            übertragen; es gibt keine Abfrage bei einem weiteren Dienst und keine Speicherung.
           </li>
         </ul>
       </div>

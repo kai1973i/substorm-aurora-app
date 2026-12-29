@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-} from "react";
-import MaterialIcon from "@/components/MaterialIcon";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  ChartAxes,
+  ChartHint,
+  ChartTooltip,
+  closeChartOnBlur,
+  historyChartLayout,
+  nearestTimeIndex,
+  timeAxisTicks,
+  useChartSelection,
+  useIsNarrow,
+  utcDateTime,
+} from "@/components/ChartShared";
 import { sourceBackupLabel } from "@/lib/archive-source-label";
 import {
   ACTIVITY_HISTORY_HORIZON_COLORS,
@@ -27,49 +34,9 @@ interface Props {
   showThresholds: boolean;
 }
 
-const W = 720;
-
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function dateShort(ms: number): string {
-  const d = new Date(ms);
-  return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)}.`;
-}
-
-function hm(ms: number): string {
-  const d = new Date(ms);
-  return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
-}
-
-function fmtDateTime(ms: number): string {
-  const d = new Date(ms);
-  return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${hm(ms)} UTC`;
-}
-
 function fmtNt(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "–";
   return `${value.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} nT`;
-}
-
-function tickLabel(ms: number, index: number, lastIndex: number, spanMs: number): string {
-  if (spanMs <= 36 * 3_600_000) {
-    return index === 0 || index === lastIndex ? `${dateShort(ms)} ${hm(ms)}` : hm(ms);
-  }
-  return dateShort(ms);
-}
-
-function useIsNarrow(): boolean {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 720px)");
-    const update = () => setNarrow(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return narrow;
 }
 
 interface SeriesSegment {
@@ -110,9 +77,9 @@ export default function ActivityHistoryChart({
   showThresholds,
 }: Props) {
   const narrow = useIsNarrow();
+  const layout = historyChartLayout(narrow);
+  const { W, H, ML, MR, MT, MB, plotW, plotH, axisFont, strokeWidth } = layout;
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [pinned, setPinned] = useState(false);
 
   const series = useMemo(() => visibleActivitySeries(horizons, variant), [horizons, variant]);
   const thresholdsOn = showThresholds && showActivityStageLines(horizons, variant);
@@ -120,14 +87,7 @@ export default function ActivityHistoryChart({
   const tMin = view.fromMs;
   const tMax = Math.max(view.toMs, view.fromMs + 1);
   const spanMs = tMax - tMin;
-  const H = narrow ? 360 : 280;
-  const ML = narrow ? 86 : 48;
-  const MR = narrow ? 14 : 16;
-  const MT = narrow ? 22 : 14;
-  const MB = narrow ? 42 : 34;
-  const plotW = W - ML - MR;
-  const plotH = H - MT - MB;
-  const axisFont = narrow ? 18 : 12;
+  const pointTimes = useMemo(() => points.map((point) => point.t), [points]);
 
   const { yMax, yStep, yTickCount } = useMemo(() => {
     let maxVal = 10;
@@ -149,11 +109,25 @@ export default function ActivityHistoryChart({
 
   const x = (t: number) => ML + ((t - tMin) / spanMs) * plotW;
   const y = (value: number) => MT + plotH - (Math.min(yMax, Math.max(0, value)) / yMax) * plotH;
-  const strokeWidth = narrow ? 3.4 : 2.2;
-  const xTickValues = useMemo(
-    () => Array.from({ length: 5 }, (_, i) => tMin + (spanMs * i) / 4),
-    [tMin, spanMs],
-  );
+  const yTicks = Array.from({ length: yTickCount + 1 }, (_, i) => {
+    const value = yStep * i;
+    return { y: y(value), label: `${value.toLocaleString("de-DE")} nT` };
+  });
+  const xTicks = timeAxisTicks(tMin, tMax, narrow ? 2 : 4, x, spanMs);
+
+  const indexAtClientX = (clientX: number): number | null => {
+    const svg = svgRef.current;
+    if (!svg || pointTimes.length === 0) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+    const sx = ((clientX - rect.left) / rect.width) * W;
+    const t = tMin + ((sx - ML) / plotW) * spanMs;
+    const index = nearestTimeIndex(pointTimes, t);
+    return index >= 0 ? index : null;
+  };
+
+  const { selected, close, onPointerDown, onPointerMove, onPointerLeave, onKeyDown } =
+    useChartSelection({ count: points.length, indexAtClientX });
 
   const gapPoints = points
     .map((point, index) => ({ point, index }))
@@ -161,77 +135,29 @@ export default function ActivityHistoryChart({
   const thresholdsVisible = thresholdsOn && ACTIVITY_HISTORY_STAGE_LINES.some((line) => line.nt <= yMax);
 
   useEffect(() => {
-    setSelected(null);
-    setPinned(false);
-  }, [view.fromMs, view.toMs, horizons, variant]);
-
-  const selectNearest = (clientX: number) => {
-    if (points.length === 0) return;
-    const svg = svgRef.current;
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const sx = ((clientX - rect.left) / rect.width) * W;
-    const t = tMin + ((sx - ML) / plotW) * spanMs;
-    let nearest = 0;
-    let nearestDist = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < points.length; i++) {
-      const dist = Math.abs(points[i].t - t);
-      if (dist < nearestDist) {
-        nearestDist = dist;
-        nearest = i;
-      }
-    }
-    setSelected(nearest);
-  };
-
-  const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
-    setPinned(true);
-    selectNearest(event.clientX);
-  };
-  const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
-    selectNearest(event.clientX);
-  };
-  const onPointerLeave = () => {
-    if (!pinned) setSelected(null);
-  };
-  const onKeyDown = (event: ReactKeyboardEvent<SVGSVGElement>) => {
-    if (points.length === 0) return;
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      setSelected((prev) => (prev === null ? 0 : Math.min(points.length - 1, prev + 1)));
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      setSelected((prev) => (prev === null ? points.length - 1 : Math.max(0, prev - 1)));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setSelected(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setSelected(points.length - 1);
-    } else if (event.key === "Escape") {
-      setSelected(null);
-      setPinned(false);
-    }
-  };
+    close();
+  }, [view.fromMs, view.toMs, horizons, variant, close]);
 
   const selectedPoint =
     selected !== null && selected >= 0 && selected < points.length ? points[selected] : null;
   const selectedX = selectedPoint ? x(selectedPoint.t) : null;
   const closeTooltip = () => {
-    setSelected(null);
-    setPinned(false);
+    close();
+    svgRef.current?.focus();
   };
 
   const horizonLabel = [...horizons].sort((a, b) => a - b).join(", ");
   const variantLabel =
     variant === "both" ? "Mittel und oberes Quartil" : variant === "tweedie15" ? "Mittel" : "oberes Quartil";
-  const ariaLabel = `Verlauf der Aktivität |AL| (Archiv), ${fmtDateTime(tMin)} bis ${fmtDateTime(tMax)}, Horizonte ${horizonLabel} Minuten, ${variantLabel}. ${
+  const ariaLabel = `Verlauf der Aktivität |AL| (Archiv), ${utcDateTime(tMin)} bis ${utcDateTime(tMax)}, Horizonte ${horizonLabel} Minuten, ${variantLabel}. ${
     thresholdsVisible ? "Ampelstufen 200, 300 und 500 nT gelten nur für H=60-Mittel. " : ""
   }Mit Pfeiltasten oder Zeiger Werte abfragen.`;
 
   return (
-    <div className="chart-wrap activity-history-chart">
+    <div
+      className="chart-wrap activity-history-chart"
+      onBlur={(event) => closeChartOnBlur(event, close)}
+    >
       <div className="onset-chart-key" aria-hidden="true">
         {series.map((item) => (
           <span className="legend-item" key={item.key}>
@@ -273,42 +199,7 @@ export default function ActivityHistoryChart({
           onPointerLeave={onPointerLeave}
           onKeyDown={onKeyDown}
         >
-          {Array.from({ length: yTickCount + 1 }, (_, i) => {
-            const value = yStep * i;
-            const yy = y(value);
-            return (
-              <g key={`y${i}`}>
-                <line x1={ML} x2={W - MR} y1={yy} y2={yy} className="grid" />
-                <text
-                  x={ML - 6}
-                  y={yy + axisFont * 0.32}
-                  textAnchor="end"
-                  className="axis-label"
-                  style={{ fontSize: axisFont }}
-                >
-                  {value.toLocaleString("de-DE")} nT
-                </text>
-              </g>
-            );
-          })}
-
-          {xTickValues.map((t, i) => {
-            const xx = x(t);
-            return (
-              <g key={`x${i}`}>
-                <line x1={xx} x2={xx} y1={MT} y2={H - MB} className="grid" />
-                <text
-                  x={xx}
-                  y={H - MB + axisFont + 8}
-                  textAnchor={i === 0 ? "start" : i === xTickValues.length - 1 ? "end" : "middle"}
-                  className="axis-label"
-                  style={{ fontSize: axisFont }}
-                >
-                  {tickLabel(t, i, xTickValues.length - 1, spanMs)}
-                </text>
-              </g>
-            );
-          })}
+          <ChartAxes layout={layout} yTicks={yTicks} xTicks={xTicks} />
 
           {view.sourceSegments.length > 1 ||
           view.points.some((point) => point.imapBackup || point.aceBackup)
@@ -368,15 +259,6 @@ export default function ActivityHistoryChart({
                       strokeDasharray="5 4"
                       data-activity-stage-line={line.nt}
                     />
-                    <text
-                      x={W - MR - 4}
-                      y={yy + axisFont}
-                      textAnchor="end"
-                      className="activity-chart-threshold-label"
-                      style={{ fontSize: axisFont }}
-                    >
-                      {line.nt} nT
-                    </text>
                   </g>
                 );
               })
@@ -475,6 +357,25 @@ export default function ActivityHistoryChart({
             </g>
           ) : null}
 
+          {thresholdsOn
+            ? ACTIVITY_HISTORY_STAGE_LINES.map((line) => {
+                if (line.nt > yMax) return null;
+                const yy = y(line.nt);
+                return (
+                  <text
+                    key={`stage-label-${line.nt}`}
+                    x={W - MR - 4}
+                    y={yy + axisFont}
+                    textAnchor="end"
+                    className="activity-chart-threshold-label"
+                    style={{ fontSize: axisFont }}
+                  >
+                    {line.nt} nT
+                  </text>
+                );
+              })
+            : null}
+
           <rect
             x={ML}
             y={MT}
@@ -487,43 +388,25 @@ export default function ActivityHistoryChart({
         </svg>
 
         {selectedPoint && selectedX !== null ? (
-          <div
-            className={`onset-chart-tooltip ${
-              narrow
-                ? "tooltip-mobile"
-                : selectedX / W > 0.55
-                  ? "tooltip-left"
-                  : "tooltip-right"
-            }`}
-            style={
-              narrow
-                ? undefined
-                : { left: `${Math.min(96, Math.max(4, (selectedX / W) * 100))}%` }
+          <ChartTooltip
+            time={selectedPoint.t}
+            x={selectedX}
+            width={W}
+            narrow={narrow}
+            onClose={closeTooltip}
+            meta={
+              <>
+                Archivierte Ausgabe
+                {selectedPoint.source
+                  ? ` · ${sourceBackupLabel(selectedPoint.source, selectedPoint.imapBackup, selectedPoint.aceBackup)}`
+                  : ""}
+                {selectedPoint.dataAgeMinutes !== null
+                  ? ` · Datenalter ${selectedPoint.dataAgeMinutes} min`
+                  : ""}
+              </>
             }
-            role="status"
-            aria-live="polite"
             data-activity-tooltip
           >
-            <div className="onset-tooltip-head">
-              <strong>{fmtDateTime(selectedPoint.t)}</strong>
-              <button
-                type="button"
-                className="icon-btn onset-tooltip-close"
-                onClick={closeTooltip}
-                aria-label="Werte schließen"
-              >
-                <MaterialIcon name="close" />
-              </button>
-            </div>
-            <div className="onset-tooltip-meta">
-              Archivierte Ausgabe
-              {selectedPoint.source
-                ? ` · ${sourceBackupLabel(selectedPoint.source, selectedPoint.imapBackup, selectedPoint.aceBackup)}`
-                : ""}
-              {selectedPoint.dataAgeMinutes !== null
-                ? ` · Datenalter ${selectedPoint.dataAgeMinutes} min`
-                : ""}
-            </div>
             {selectedPoint.state === "ok" ? (
               <div className="onset-tooltip-rows">
                 {series.map((item) => (
@@ -545,13 +428,10 @@ export default function ActivityHistoryChart({
                 <strong>Lücke:</strong> {activityGapReasonText(selectedPoint)}
               </div>
             )}
-          </div>
+          </ChartTooltip>
         ) : null}
       </div>
-      <p className="muted onset-chart-hint">
-        Punkt antippen oder mit der Maus darüberfahren für Werte
-        {narrow ? "." : "; mit den Pfeiltasten am Rechner durch die Punkte wechseln."}
-      </p>
+      <ChartHint narrow={narrow} />
     </div>
   );
 }

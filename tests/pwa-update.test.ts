@@ -6,6 +6,7 @@ import {
   fetchPwaVersionInfo,
   isNewerPwaVersion,
   parsePwaVersionInfo,
+  pwaReloadUrl,
   pwaVersionUrl,
   reconcilePwaUpdate,
   type PwaVersionInfo,
@@ -24,6 +25,12 @@ test("version.json parser accepts valid payloads and rejects broken files", () =
   assert.equal(parsePwaVersionInfo({ version: "1.0.1", build: "", builtAt: current.builtAt }), null);
   assert.equal(parsePwaVersionInfo({ version: "1.0.1", build: "bbbbbbb", builtAt: "gestern" }), null);
   assert.equal(parsePwaVersionInfo({ version: 1, build: "bbbbbbb", builtAt: current.builtAt }), null);
+  assert.equal(parsePwaVersionInfo({ ...current, sequence: 42 })?.sequence, 42);
+  for (const bad of [0, -1, 1.5, "42", null]) {
+    const parsed = parsePwaVersionInfo({ ...current, sequence: bad });
+    assert.equal(parsed?.sequence, undefined);
+    assert.equal("sequence" in (parsed ?? {}), false);
+  }
 });
 
 test("version.json parser keeps optional release notes and drops invalid entries", () => {
@@ -96,6 +103,101 @@ test("update check flags newer builds and ignores identical or stale version fil
       current,
     ),
     false,
+  );
+});
+
+test("deployment sequence orders builds ahead of build time and SemVer", () => {
+  const currentSequence = { ...current, sequence: 41 };
+  const retriedOlder = {
+    ...current,
+    version: "1.0.1",
+    build: "bbbbbbb",
+    builtAt: "2026-12-26T10:00:00.000Z",
+    sequence: 40,
+  };
+  assert.equal(
+    isNewerPwaVersion(retriedOlder, currentSequence),
+    false,
+    "a retried older workflow run must not look newer because it has a later build time",
+  );
+  const nextRun = {
+    ...current,
+    build: "ccccccc",
+    builtAt: "2026-12-25T09:00:00.000Z",
+    sequence: 42,
+  };
+  assert.equal(isNewerPwaVersion(nextRun, currentSequence), true);
+  assert.equal(
+    isNewerPwaVersion({ ...current, build: "bbbbbbb", builtAt: "2026-12-26T10:00:00.000Z" }, current),
+    true,
+    "without a sequence the build time still detects newer builds",
+  );
+});
+
+test("reload URL uses a fresh cache-busting token and keeps app navigation", () => {
+  const reloaded = new URL(
+    pwaReloadUrl(
+      "https://example.test/substorm-aurora-app/?tab=live&sub=daten#aktivitaetsverlauf",
+      "abcdef1234567890",
+      1700,
+    ),
+  );
+  assert.equal(reloaded.pathname, "/substorm-aurora-app/");
+  assert.equal(reloaded.searchParams.get("_v"), "abcdef1-1700");
+  assert.equal(reloaded.searchParams.has("reload"), false);
+  assert.equal(reloaded.searchParams.get("tab"), "live");
+  assert.equal(reloaded.searchParams.get("sub"), "daten");
+  assert.equal(reloaded.hash, "#aktivitaetsverlauf");
+  const second = new URL(pwaReloadUrl(reloaded.toString(), "abcdef1234567890", 1701));
+  assert.notEqual(second.searchParams.get("_v"), reloaded.searchParams.get("_v"));
+  assert.equal(new URL(pwaReloadUrl("https://example.test/", "", 1700)).searchParams.get("_v"), "new-1700");
+});
+
+test("update notice checks every tab, throttles return events and reloads cache-safely", () => {
+  const source = readFileSync(
+    new URL("../src/components/PwaUpdateNotice.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(source, /isInstalledStandalone|display-mode/);
+  assert.match(source, /const CHECK_INTERVAL_MS = 15 \* 60_000;/);
+  assert.match(source, /const MIN_CHECK_SPACING_MS = 60_000;/);
+  assert.match(source, /if \(!force && now - lastCheckAt < MIN_CHECK_SPACING_MS\) return;/);
+  assert.match(source, /void check\(true\);/);
+  assert.match(
+    source,
+    /const onInterval = \(\) => \{\s*if \(document\.visibilityState === "visible"\) void check\(true\);\s*\};/,
+  );
+  assert.match(source, /window\.setInterval\(onInterval, CHECK_INTERVAL_MS\)/);
+  assert.match(source, /document\.addEventListener\("visibilitychange", onVisible\)/);
+  assert.match(source, /window\.addEventListener\("online", onOnline\)/);
+  assert.match(source, /window\.addEventListener\("pageshow", onPageShow\)/);
+  assert.match(source, /window\.addEventListener\("focus", onFocus\)/);
+  assert.match(source, /pwaReloadUrl\(window\.location\.href, update\.build\)/);
+  assert.match(source, /RELOAD_FALLBACK_MS/);
+  assert.doesNotMatch(source, /refreshPwaServiceWorkers|pwaScopeUrl/);
+
+  const worker = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.doesNotMatch(worker, /addEventListener\("fetch"/);
+  assert.match(worker, /event\.waitUntil\(self\.skipWaiting\(\)\)/);
+  const alerts = readFileSync(
+    new URL("../src/components/useObserverAlert.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(alerts, /updateViaCache: "none"/);
+  const route = readFileSync(
+    new URL("../src/app/version.json/route.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(route, /Cache-Control/);
+  assert.match(route, /no-store/);
+  assert.match(route, /APP_BUILD_SEQUENCE/);
+  const deploy = readFileSync(
+    new URL("../.github/workflows/deploy.yml", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    deploy,
+    /NEXT_PUBLIC_BUILD_SEQUENCE: \$\{\{ github\.event_name == 'workflow_run' && github\.event\.workflow_run\.id \|\| github\.run_id \}\}/,
   );
 });
 

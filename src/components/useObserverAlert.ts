@@ -127,6 +127,7 @@ function ensureNotifyRegistration(): Promise<ServiceWorkerRegistration | null> {
         const path = basePath();
         const registration = await navigator.serviceWorker.register(notificationServiceWorkerUrl(), {
           scope: `${path}/`,
+          updateViaCache: "none",
         });
         if (registration.active) return registration;
         const ready = await Promise.race([

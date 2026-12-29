@@ -399,32 +399,34 @@ generierten. `tests/app-version.test.ts` prüft, dass die laufende Version aus e
 Quellen Hinweise hat. Für manuelle Versionssprünge ohne Automatik ist weiterhin ein Eintrag in
 `src/lib/changelog.ts` vorgesehen.
 
-Die installierte App erkennt eine neue Version ohne zusätzlichen Dienst über die beim Build
-erzeugte statische Datei `version.json` (Version, Build-ID, Bauzeitpunkt und optionale
-Änderungsliste der Version). Nur im
-Standalone-Modus fragt die App diese Datei derselben Seite beim Start, beim Zurückkehren in den
-Vordergrund, nach „online“ und danach alle 15 Minuten ab (`cache: "no-store"` mit
-Zeitstempel-Parameter). Hält der bisherige Vergleich den Remote-Build für neuer, erscheint oben ein Hinweis mit „Neu laden“
-und, falls vorhanden, den Änderungen der neuen Version; der Knopf lädt die Seite mit einer
-Cache-Umgehung neu. Verglichen werden zunächst Version und Build-ID, danach die Bauzeit und
-bei gleicher Bauzeit die SemVer-Version. Ein normaler Browser-Tab erhält keinen Hinweis;
-fehlgeschlagene Prüfungen bewahren einen bereits angezeigten Hinweis. Es gibt weiterhin keinen
-Cache-Service-Worker und keine Abfrage bei einem fremden Dienst.
+Die App erkennt eine neue Version ohne zusätzlichen Dienst über die beim Build
+erzeugte statische Datei `version.json` (Version, Build-ID, Bauzeitpunkt, Deploy-Sequenz und
+optionale Änderungsliste der Version). Jeder Browser-Tab und die installierte PWA fragen
+diese Datei derselben Seite beim Start, beim Zurückkehren in den Vordergrund, beim Fokus- oder
+Seitenwechsel (`pageshow`), nach „online“ und danach alle 15 Minuten ab (`cache: "no-store"`
+mit Zeitstempel-Parameter; Rückkehr-Ereignisse höchstens einmal pro Minute). Hält der bisherige
+Vergleich den Remote-Build für neuer, erscheint oben ein Hinweis mit „Neu laden“ und, falls
+vorhanden, den Änderungen der neuen Version. Der Knopf lädt die Seite über eine eindeutige
+Cache-Umgehungs-URL neu (`_v`-Parameter mit Build-Kürzel und eindeutigem Zeitwert); bleibt die
+Navigation aus, wird der Knopf nach 10 Sekunden wieder freigegeben. Verglichen wird zuerst die Deploy-Sequenz (die ID
+des auslösenden Verify-Workflows, bei manuellem Start die ID des Deploy-Laufs), danach die
+Bauzeit und bei gleicher Bauzeit die SemVer-Version. Fehlgeschlagene Prüfungen bewahren einen
+bereits angezeigten Hinweis. Es gibt weiterhin keinen Cache-Service-Worker und keine Abfrage
+bei einem fremden Dienst.
 
-**Bekannte Einschränkung (`pwa-update-hardening`):** Die Bauzeit belegt nicht die Reihenfolge
-der tatsächlich veröffentlichten Deployments. Der Pages-Workflow baut und lädt ein Artefakt
-vor dem separaten Deploy-Job hoch; bei einer Wiederholung einzelner oder fehlgeschlagener Jobs
-kann der Build unverändert bleiben. Eine spätere Veröffentlichung kann deshalb alte Metadaten
-tragen; auch Commit-ID, SemVer oder Workflow-Laufnummer belegen ihre Reihenfolge nicht. Lokale
-Builds haben keine vergleichbare Veröffentlichungsordnung. Der Hinweis kann daher fehlen oder
-eine falsche Neuheit anzeigen. Für eine belastbare Lösung muss ein für sämtliche
-Veröffentlichungswege verbindlicher Ordnungsmechanismus samt Verhalten bei Parallelität,
-Abbruch, Fehlern und Wiederholungen nachgewiesen werden, einschließlich wiederholbarer älterer
-Workflow-Versionen. Die Reihenfolge-Erkennung ist bis dahin nicht behoben.
+Die Deploy-Sequenz setzt der Deploy-Workflow als `NEXT_PUBLIC_BUILD_SEQUENCE`. Eine
+wiederholte ältere Workflow-Version behält ihre kleinere Sequenz und löst deshalb keinen
+falschen Update-Hinweis mit neuerer Bauzeit aus; neue Pushes und manuelle Starts haben größere
+Sequenzen. Lokale Builds ohne Sequenz fallen auf Bauzeit und SemVer zurück. Eine bereits im
+Browser geladene ältere Seite, die diesen Hinweis noch nicht kennt, muss einmal neu geladen
+werden. Ein fehlgeschlagener oder wiederholter Deploy kann die veröffentlichte Seite weiterhin
+auf einen älteren Stand zurücksetzen; das lässt sich nur im Deploy-Workflow verhindern, nicht
+im Browser.
 
 Die Installation ist kein Offline-Modus: Es gibt weiterhin keinen Cache-Service-Worker, die
 Seite braucht Internet. Der bestehende `public/sw.js` wird nur bei Bedarf für den optionalen
-Systemhinweis registriert; er besitzt keinen Fetch-Handler. Es gibt weder Offline-Shell noch
+Systemhinweis registriert (mit `updateViaCache: "none"`, damit der Browser keine alte `sw.js`
+aus dem HTTP-Cache nimmt); er besitzt keinen Fetch-Handler. Es gibt weder Offline-Shell noch
 Precaching oder persistentes Caching von Live-Daten durch die App. Ein Offline-Start ist nicht
 garantiert; Browser- und HTTP-Caches liegen außerhalb dieser Zusage.
 
@@ -781,9 +783,8 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   `src/components/PwaUpdateNotice.tsx`: PWA-Version aus `package.json` (im Deploy automatisch
   nach Aufwand erhöht), Build-ID aus dem auslösenden Commit
   und Bauzeitpunkt; Anzeige in der Fußzeile von Hauptseite und Gegenprobe. Die statische
-  `version.json` dient der installierten App als rein lokale Update-Prüfung mit Hinweis und
-  „Neu laden“ (nur Standalone-Modus). Das Manifest bleibt ohne Versionsfeld und mit stabilem
-  `id`.
+  `version.json` dient jedem Browser-Tab und der installierten App als rein lokale Update-Prüfung
+  mit Hinweis und „Neu laden“. Das Manifest bleibt ohne Versionsfeld und mit stabilem `id`.
 - `src/lib/outdoor-settings.ts` und `src/components/OutdoorControls.tsx`: Nachtmodus, Dimmer
   (0–80 %, 10-%-Schritte), Ein-/Ausblenden der Leiste samt Einblenden-Knopf und
   `localStorage`-Zustand, Boot-Skript gegen helles Aufblitzen und kurzes Erscheinen einer

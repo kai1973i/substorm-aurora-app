@@ -1,12 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import MaterialIcon from "@/components/MaterialIcon";
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-  ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef } from "react";
+import type { ReactNode } from "react";
+import {
+  ChartAxes,
+  ChartHint,
+  ChartTooltip,
+  closeChartOnBlur,
+  historyChartLayout,
+  nearestTimeIndex,
+  timeAxisTicks,
+  useChartSelection,
+  useIsNarrow,
+  utcClock,
+  utcDateTime,
+  utcDateTimeShort,
+} from "@/components/ChartShared";
 import {
   ONSET_HORIZONS,
   type OnsetHorizon,
@@ -34,29 +43,6 @@ interface Props {
 
 const MINUTE_MS = 60_000;
 
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function dateShort(ms: number): string {
-  const d = new Date(ms);
-  return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)}.`;
-}
-
-function hm(ms: number): string {
-  const d = new Date(ms);
-  return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
-}
-
-function fmtDateTime(ms: number): string {
-  const d = new Date(ms);
-  return `${pad2(d.getUTCDate())}.${pad2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${hm(ms)} UTC`;
-}
-
-function fmtDateTick(ms: number): string {
-  return `${dateShort(ms)} ${hm(ms)} UTC`;
-}
-
 function fmtPct(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "–";
   return `${(value * 100).toFixed(1).replace(".", ",")} %`;
@@ -64,25 +50,6 @@ function fmtPct(value: number | null): string {
 
 function fmtWholePct(value: number): string {
   return `${(value * 100).toFixed(0)} %`;
-}
-
-function tickLabel(ms: number, index: number, lastIndex: number, spanMs: number): string {
-  if (spanMs <= 36 * 3_600_000) {
-    return index === 0 || index === lastIndex ? `${dateShort(ms)} ${hm(ms)}` : hm(ms);
-  }
-  return dateShort(ms);
-}
-
-function useIsNarrow(): boolean {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 720px)");
-    const update = () => setNarrow(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return narrow;
 }
 
 interface LineSegment {
@@ -168,21 +135,18 @@ export default function OnsetHistoryChart({
   observedOnsetsMs,
 }: Props) {
   const narrow = useIsNarrow();
+  const layout = historyChartLayout(narrow);
+  const { W, H, ML, MR, MT, MB, plotW, plotH, axisFont, strokeWidth } = layout;
   const points = view.points;
   const models = visibleModels(modelMode);
   const activeHorizons = useMemo(
     () => ONSET_HORIZONS.filter((h) => horizons.includes(h)),
     [horizons],
   );
-
-  const W = narrow ? 480 : 920;
-  const H = narrow ? 320 : 340;
-  const ML = narrow ? 54 : 58;
-  const MR = narrow ? 12 : 16;
-  const MT = narrow ? 20 : 18;
-  const MB = narrow ? 38 : 36;
-  const plotW = W - ML - MR;
-  const plotH = H - MT - MB;
+  const tMin = view.fromMs;
+  const tMax = view.toMs;
+  const pointTimes = useMemo(() => points.map((point) => point.t), [points]);
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   const finiteValues = useMemo(() => {
     const out: number[] = [];
@@ -204,29 +168,23 @@ export default function OnsetHistoryChart({
       .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   }, [showThresholds, thresholds, activeHorizons]);
 
-  const [selected, setSelected] = useState<number | null>(null);
-  const [pinned, setPinned] = useState(false);
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const indexAtClientX = (clientX: number): number | null => {
+    const svg = svgRef.current;
+    if (!svg || pointTimes.length === 0) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+    const svgX = ((clientX - rect.left) / rect.width) * W;
+    const ratio = Math.min(1, Math.max(0, (svgX - ML) / plotW));
+    const index = nearestTimeIndex(pointTimes, tMin + ratio * (tMax - tMin));
+    return index >= 0 ? index : null;
+  };
+
+  const { selected, close, onPointerDown, onPointerMove, onPointerLeave, onKeyDown } =
+    useChartSelection({ count: points.length, indexAtClientX });
 
   useEffect(() => {
-    setSelected(null);
-    setPinned(false);
-  }, [view.mode, view.fromMs, view.toMs, view.points.length, horizons, modelMode]);
-
-  const nearestIndex = useCallback(
-    (timeMs: number): number | null => {
-      if (points.length === 0) return null;
-      let lo = 0;
-      let hi = points.length - 1;
-      while (hi - lo > 1) {
-        const mid = (lo + hi) >> 1;
-        if (points[mid].t <= timeMs) lo = mid;
-        else hi = mid;
-      }
-      return Math.abs(points[lo].t - timeMs) <= Math.abs(points[hi].t - timeMs) ? lo : hi;
-    },
-    [points],
-  );
+    close();
+  }, [view.mode, view.fromMs, view.toMs, view.points.length, horizons, modelMode, close]);
 
   if (points.length === 0 || finiteValues.length === 0) {
     return (
@@ -243,73 +201,21 @@ export default function OnsetHistoryChart({
     Math.max(20, Math.ceil((maxValue * 100 - 1e-9) / 20) * 20),
   );
   const yMax = yMaxPct / 100;
-  const tMin = view.fromMs;
-  const tMax = view.toMs;
   const x = (t: number) => ML + ((t - tMin) / Math.max(1, tMax - tMin)) * plotW;
   const y = (v: number) => MT + ((yMax - v) / yMax) * plotH;
   const spanMs = tMax - tMin;
 
-  const yTicks = 4;
-  const xTicks = narrow ? 2 : 4;
-  const xTickValues = Array.from(
-    { length: xTicks + 1 },
-    (_, i) => tMin + ((tMax - tMin) * i) / xTicks,
-  );
-  const axisFont = narrow ? 17 : 13;
-  const strokeWidth = narrow ? 2.6 : 2.2;
+  const yTicks = Array.from({ length: 5 }, (_, i) => {
+    const pct = (yMaxPct * i) / 4;
+    return { y: y(pct / 100), label: `${pct.toLocaleString("de-DE")} %` };
+  });
+  const xTicks = timeAxisTicks(tMin, tMax, narrow ? 2 : 4, x, spanMs);
 
   const pointsInView = observedOnsetsMs.filter((t) => t >= tMin && t <= tMax);
   const drawOutcomeMarkers = pointsInView.length > 0 && pointsInView.length <= 80;
-
-  const chooseIndex = (clientX: number): number | null => {
-    const svg = svgRef.current;
-    if (!svg) return null;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0) return null;
-    const svgX = ((clientX - rect.left) / rect.width) * W;
-    const ratio = Math.min(1, Math.max(0, (svgX - ML) / plotW));
-    return nearestIndex(tMin + ratio * (tMax - tMin));
-  };
-
-  const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
-    const index = chooseIndex(event.clientX);
-    if (index === null) return;
-    setSelected(index);
-    if (event.pointerType !== "mouse") setPinned(true);
-  };
-  const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (event.pointerType === "mouse") {
-      setSelected(chooseIndex(event.clientX));
-    } else if (pinned) {
-      const index = chooseIndex(event.clientX);
-      if (index !== null) setSelected(index);
-    }
-  };
-  const onPointerLeave = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (event.pointerType === "mouse" && !pinned) setSelected(null);
-  };
-  const onKeyDown = (event: ReactKeyboardEvent<SVGSVGElement>) => {
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      setPinned(true);
-      setSelected((previous) => {
-        const base = previous ?? points.length - 1;
-        const next = event.key === "ArrowRight" ? base + 1 : base - 1;
-        return Math.min(points.length - 1, Math.max(0, next));
-      });
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setPinned(true);
-      setSelected(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setPinned(true);
-      setSelected(points.length - 1);
-    } else if (event.key === "Escape") {
-      setSelected(null);
-      setPinned(false);
-    }
-  };
+  const gapPoints = points
+    .map((point, index) => ({ point, index }))
+    .filter(({ point }) => point.state !== "ok");
 
   const selectedPoint =
     selected !== null && selected >= 0 && selected < points.length
@@ -317,11 +223,11 @@ export default function OnsetHistoryChart({
       : null;
   const selectedX = selectedPoint ? x(selectedPoint.t) : null;
   const closeTooltip = () => {
-    setSelected(null);
-    setPinned(false);
+    close();
+    svgRef.current?.focus();
   };
 
-  const ariaLabel = `Verlauf der Onset-Wahrscheinlichkeiten (${view.mode === "archive" ? "Archiv" : "Rückblick"}), ${fmtDateTick(tMin)} bis ${fmtDateTick(tMax)}. ${
+  const ariaLabel = `Verlauf der Onset-Wahrscheinlichkeiten (${view.mode === "archive" ? "Archiv" : "Rückblick"}), ${utcDateTimeShort(tMin)} bis ${utcDateTimeShort(tMax)}. ${
     modelMode === "both" ? "LightGBM durchgezogen, XGBoost gestrichelt" : modelMode === "lightgbm" ? "LightGBM" : "XGBoost"
   }, Horizonte ${activeHorizons.join(", ")} Minuten. Mit Pfeiltasten oder Zeiger Werte abfragen.`;
 
@@ -331,20 +237,24 @@ export default function OnsetHistoryChart({
       : null;
 
   return (
-    <div className="chart-wrap onset-history-chart">
+    <div
+      className="chart-wrap onset-history-chart"
+      onBlur={(event) => closeChartOnBlur(event, close)}
+    >
       <div className="onset-chart-key" aria-hidden="true">
-        {modelMode !== "xgboost" ? (
-          <span className="legend-item">
-            <span className="onset-direction-swatch onset-direction-solid" />
-            LightGBM
-          </span>
-        ) : null}
-        {modelMode !== "lightgbm" ? (
-          <span className="legend-item">
-            <span className="onset-direction-swatch onset-direction-dashed" />
-            XGBoost
-          </span>
-        ) : null}
+        {activeHorizons.flatMap((horizon) =>
+          models.map((model) => (
+            <span className="legend-item" key={`key-${model}-${horizon}`}>
+              <span
+                className={`onset-direction-swatch ${
+                  model === "xgboost" ? "onset-direction-dashed" : "onset-direction-solid"
+                }`}
+                style={{ borderTopColor: ONSET_HORIZON_COLORS[horizon] }}
+              />
+              {horizon} min {model === "lightgbm" ? "LightGBM" : "XGBoost"}
+            </span>
+          )),
+        )}
         {showThresholds && thresholds ? (
           <span className="legend-item">
             <span className="onset-direction-swatch onset-direction-dotted" />
@@ -355,6 +265,12 @@ export default function OnsetHistoryChart({
           <span className="legend-item">
             <span className="onset-outcome-swatch" />
             AL-Onset (bestätigt)
+          </span>
+        ) : null}
+        {gapPoints.length > 0 ? (
+          <span className="legend-item">
+            <span className="activity-chart-gap-swatch" />
+            Ausgabe ohne Wert
           </span>
         ) : null}
         <span className="legend-unit">UTC · Wahrscheinlichkeit in %</span>
@@ -374,44 +290,7 @@ export default function OnsetHistoryChart({
           onPointerLeave={onPointerLeave}
           onKeyDown={onKeyDown}
         >
-          {/* Y grid and labels */}
-          {Array.from({ length: yTicks + 1 }, (_, i) => {
-            const pct = (yMaxPct * i) / yTicks;
-            const yy = y(pct / 100);
-            return (
-              <g key={`y${i}`}>
-                <line x1={ML} x2={W - MR} y1={yy} y2={yy} className="grid" />
-                <text
-                  x={ML - 6}
-                  y={yy + axisFont * 0.32}
-                  textAnchor="end"
-                  className="axis-label"
-                  style={{ fontSize: axisFont }}
-                >
-                  {pct.toLocaleString("de-DE")} %
-                </text>
-              </g>
-            );
-          })}
-
-          {/* X grid and labels */}
-          {xTickValues.map((t, i) => {
-            const xx = x(t);
-            return (
-              <g key={`x${i}`}>
-                <line x1={xx} x2={xx} y1={MT} y2={H - MB} className="grid" />
-                <text
-                  x={xx}
-                  y={H - MB + axisFont + 8}
-                  textAnchor={i === 0 ? "start" : i === xTicks ? "end" : "middle"}
-                  className="axis-label"
-                  style={{ fontSize: axisFont }}
-                >
-                  {tickLabel(t, i, xTicks, spanMs)}
-                </text>
-              </g>
-            );
-          })}
+          <ChartAxes layout={layout} yTicks={yTicks} xTicks={xTicks} />
 
           {/* Source band (multiple sources or any backup marker) */}
           {view.mode === "archive" &&
@@ -432,7 +311,7 @@ export default function OnsetHistoryChart({
                     x={x0}
                     y={MT}
                     width={width}
-                    height={narrow ? 4 : 3}
+                    height={narrow ? 5 : 3}
                     rx={1}
                     fill={
                       backupKind
@@ -472,9 +351,9 @@ export default function OnsetHistoryChart({
                     y1={yy}
                     y2={yy}
                     stroke={ONSET_HORIZON_COLORS[horizon]}
-                    strokeWidth={1}
-                    strokeDasharray="2 4"
-                    opacity={0.65}
+                    strokeWidth={1.2}
+                    strokeDasharray="5 4"
+                    opacity={0.75}
                     data-onset-threshold-line={horizon}
                   />
                 );
@@ -539,7 +418,7 @@ export default function OnsetHistoryChart({
                     fill="none"
                     stroke={color}
                     strokeWidth={dashed ? strokeWidth * 0.8 : strokeWidth}
-                    strokeDasharray={dashed ? "6 4" : undefined}
+                    strokeDasharray={dashed ? "7 5" : undefined}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />,
@@ -553,7 +432,7 @@ export default function OnsetHistoryChart({
                         key={idx}
                         cx={x(p.t).toFixed(1)}
                         cy={y(p.value).toFixed(1)}
-                        r={narrow ? 2.6 : 2.2}
+                        r={narrow ? 3.4 : 2.4}
                         fill={color}
                         stroke="#0e1528"
                         strokeWidth={1}
@@ -566,6 +445,17 @@ export default function OnsetHistoryChart({
               return elements;
             }),
           )}
+
+          {gapPoints.map(({ point, index }) => (
+            <circle
+              key={`gap-${index}`}
+              cx={x(point.t).toFixed(1)}
+              cy={H - MB - 4}
+              r={narrow ? 4 : 3}
+              className="activity-chart-gap-dot"
+              data-onset-history-gap={point.state}
+            />
+          ))}
 
           {/* Confirmed AL onsets (only if not too dense for the visible window) */}
           {drawOutcomeMarkers
@@ -611,7 +501,7 @@ export default function OnsetHistoryChart({
                       key={`sel-${model}-${horizon}`}
                       cx={selectedX}
                       cy={y(value)}
-                      r={narrow ? 4 : 3.4}
+                      r={narrow ? 5 : 3.6}
                       fill={ONSET_HORIZON_COLORS[horizon]}
                       stroke="#0e1528"
                       strokeWidth={1.5}
@@ -621,6 +511,26 @@ export default function OnsetHistoryChart({
               )}
             </g>
           ) : null}
+
+          {showThresholds && thresholds
+            ? activeHorizons.map((horizon) => {
+                const threshold = thresholds[horizon];
+                if (typeof threshold !== "number" || !Number.isFinite(threshold)) return null;
+                const yy = y(threshold);
+                return (
+                  <text
+                    key={`thr-label-${horizon}`}
+                    x={W - MR - 4}
+                    y={yy + axisFont}
+                    textAnchor="end"
+                    className="activity-chart-threshold-label"
+                    style={{ fontSize: axisFont }}
+                  >
+                    {fmtWholePct(threshold)}
+                  </text>
+                );
+              })
+            : null}
 
           {/* Pointer capture overlay */}
           <rect
@@ -635,49 +545,38 @@ export default function OnsetHistoryChart({
         </svg>
 
         {selectedPoint && selectedX !== null ? (
-          <div
-            className={`onset-chart-tooltip ${
-              narrow
-                ? "tooltip-mobile"
-                : selectedX / W > 0.55
-                  ? "tooltip-left"
-                  : "tooltip-right"
-            }`}
-            style={
-              narrow
-                ? undefined
-                : { left: `${Math.min(96, Math.max(4, (selectedX / W) * 100))}%` }
+          <ChartTooltip
+            time={selectedPoint.t}
+            x={selectedX}
+            width={W}
+            narrow={narrow}
+            onClose={closeTooltip}
+            meta={
+              <>
+                {view.mode === "archive" ? "Archivierte Ausgabe" : "Rückblick (neu berechnet)"}
+                {selectedPoint.source
+                  ? ` · ${sourceBackupLabel(selectedPoint.source, selectedPoint.imapBackup, selectedPoint.aceBackup)}`
+                  : ""}
+                {selectedPoint.dataAgeMinutes !== null
+                  ? ` · Datenalter ${selectedPoint.dataAgeMinutes} min`
+                  : ""}
+              </>
             }
-            role="status"
-            aria-live="polite"
+            footer={
+              nearestObservedOnset !== null ? (
+                <div className="onset-tooltip-foot onset-tooltip-onset">
+                  Bestätigter AL-Onset um {utcClock(nearestObservedOnset)} UTC
+                </div>
+              ) : undefined
+            }
             data-onset-tooltip
           >
-            <div className="onset-tooltip-head">
-              <strong>{fmtDateTime(selectedPoint.t)}</strong>
-              <button
-                type="button"
-                className="icon-btn onset-tooltip-close"
-                onClick={closeTooltip}
-                aria-label="Werte schließen"
-              >
-                <MaterialIcon name="close" />
-              </button>
-            </div>
-            <div className="onset-tooltip-meta">
-              {view.mode === "archive" ? "Archivierte Ausgabe" : "Rückblick (neu berechnet)"}
-              {selectedPoint.source
-                ? ` · ${sourceBackupLabel(selectedPoint.source, selectedPoint.imapBackup, selectedPoint.aceBackup)}`
-                : ""}
-              {selectedPoint.dataAgeMinutes !== null
-                ? ` · Datenalter ${selectedPoint.dataAgeMinutes} min`
-                : ""}
-            </div>
             {selectedPoint.state === "ok" ? (
               <div className="onset-tooltip-rows">
                 {activeHorizons.map((horizon) => {
                   const l = selectedPoint.probabilities.lightgbm[horizon];
                   const xg = selectedPoint.probabilities.xgboost[horizon];
-                 return (
+                  return (
                     <div className="onset-tooltip-row" key={horizon}>
                       <span
                         className="onset-tooltip-horizon"
@@ -712,18 +611,10 @@ export default function OnsetHistoryChart({
                 <strong>Lücke:</strong> {gapReasonText(selectedPoint)}
               </div>
             )}
-            {nearestObservedOnset !== null ? (
-              <div className="onset-tooltip-foot onset-tooltip-onset">
-                Bestätigter AL-Onset um {hm(nearestObservedOnset)} UTC
-              </div>
-            ) : null}
-          </div>
+          </ChartTooltip>
         ) : null}
       </div>
-      <p className="muted onset-chart-hint">
-        Punkt antippen oder mit der Maus darüberfahren für Werte
-        {narrow ? "." : "; mit den Pfeiltasten am Rechner durch die Punkte wechseln."}
-      </p>
+      <ChartHint narrow={narrow} />
     </div>
   );
 }

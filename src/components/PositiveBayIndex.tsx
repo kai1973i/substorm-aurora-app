@@ -526,9 +526,17 @@ export default function PositiveBayIndex() {
             unit="nT"
             height={230}
             ariaLabel="Positivbucht-Index der letzten 24 Stunden (gespeicherter Stand)"
+            tooltipMeta="Positivbucht-Index · 1-Minuten-Werte · gespeicherter Stand"
+            thresholds={[
+              {
+                value: POSITIVE_BAY_THRESHOLD_NT,
+                label: `${POSITIVE_BAY_THRESHOLD_NT} nT`,
+                color: "var(--warn)",
+              },
+            ]}
             series={[
               {
-                name: `Positivbucht-Index (nT), größtes ΔX im Nachtsektor; Schwelle ${POSITIVE_BAY_THRESHOLD_NT} nT`,
+                name: "Positivbucht-Index (nT)",
                 color: "var(--warn)",
                 values: cached.chartIndex,
               },
@@ -839,9 +847,17 @@ export default function PositiveBayIndex() {
           unit="nT"
           height={230}
           ariaLabel="Positivbucht-Index der letzten 24 Stunden"
+          tooltipMeta="Positivbucht-Index · 1-Minuten-Werte · INTERMAGNET"
+          thresholds={[
+            {
+              value: POSITIVE_BAY_THRESHOLD_NT,
+              label: `${POSITIVE_BAY_THRESHOLD_NT} nT`,
+              color: "var(--warn)",
+            },
+          ]}
           series={[
             {
-              name: `Positivbucht-Index (nT), größtes ΔX im Nachtsektor; Schwelle ${POSITIVE_BAY_THRESHOLD_NT} nT`,
+              name: "Positivbucht-Index (nT)",
               color: "var(--warn)",
               values: shown.index,
             },

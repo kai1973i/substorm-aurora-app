@@ -7,6 +7,8 @@ export interface PwaVersionInfo {
   version: string;
   build: string;
   builtAt: string;
+  /** Monotonic order of the source workflow run; absent in local and older builds. */
+  sequence?: number;
   /** Optional release notes for this version (shown in the update notice). */
   changes?: string[];
   /** Optional structured notes with category and app-relative deep link. */
@@ -28,10 +30,15 @@ export function parsePwaVersionInfo(raw: unknown): PwaVersionInfo | null {
         .map((item) => normalizeAppChangeNote(item))
         .filter((item): item is AppChangeNote => item !== null)
     : undefined;
+  const sequence =
+    typeof value.sequence === "number" && Number.isSafeInteger(value.sequence) && value.sequence > 0
+      ? value.sequence
+      : undefined;
   return {
     version: value.version.trim(),
     build: value.build.trim(),
     builtAt: value.builtAt,
+    ...(sequence !== undefined ? { sequence } : {}),
     ...(changes && changes.length > 0 ? { changes } : {}),
     ...(notes && notes.length > 0 ? { notes } : {}),
   };
@@ -56,11 +63,21 @@ function compareSemver(a: string, b: string): number {
 }
 
 /**
- * A remote build counts as newer only if its build time is later. This keeps a
- * stale cached version.json from prompting while the open build is already newer.
+ * A remote build counts as newer when its source deployment is later. The
+ * monotonic sequence wins when both sides have one, so a retried older build
+ * cannot trigger a false update prompt with a newer build time. Build time
+ * keeps stale cached version files from prompting newer open builds, and
+ * SemVer is the final fallback.
  */
 export function isNewerPwaVersion(remote: PwaVersionInfo, current: PwaVersionInfo): boolean {
   if (remote.version === current.version && remote.build === current.build) return false;
+  if (
+    typeof remote.sequence === "number" &&
+    typeof current.sequence === "number" &&
+    remote.sequence !== current.sequence
+  ) {
+    return remote.sequence > current.sequence;
+  }
   const remoteMs = Date.parse(remote.builtAt);
   const currentMs = Date.parse(current.builtAt);
   if (Number.isFinite(remoteMs) && Number.isFinite(currentMs) && remoteMs !== currentMs) {
@@ -124,8 +141,28 @@ export function reconcilePwaUpdate(
   return remote;
 }
 
+function pwaBasePath(): string {
+  return (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
+}
+
 /** Same-origin static file; works at the root and under the GitHub Pages base path. */
 export function pwaVersionUrl(): string {
-  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
-  return `${basePath}/version.json`;
+  return `${pwaBasePath()}/version.json`;
 }
+
+/**
+ * Cache-busted document URL for the update reload. One `_v` parameter holds
+ * the build and a unique time value, so repeated clicks do not reuse a cached
+ * page URL.
+ */
+export function pwaReloadUrl(
+  href: string,
+  build: string,
+  nonce: string | number = Date.now(),
+): string {
+  const target = new URL(href);
+  const tag = build.trim().slice(0, 7) || "new";
+  target.searchParams.set("_v", `${tag}-${nonce}`);
+  return target.toString();
+}
+

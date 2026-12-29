@@ -14,6 +14,7 @@ const rawBuildId = (process.env.GITHUB_SHA ?? process.env.NEXT_PUBLIC_BUILD_ID ?
 const buildId = /^[0-9a-f]{7,40}$/i.test(rawBuildId) ? rawBuildId : "local";
 
 const buildTime = new Date().toISOString();
+const buildSequence = (process.env.NEXT_PUBLIC_BUILD_SEQUENCE ?? "").trim();
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const isPages = process.env.GITHUB_PAGES === "true";
 
@@ -24,6 +25,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_VERSION: pkg.version,
     NEXT_PUBLIC_BUILD_ID: buildId,
     NEXT_PUBLIC_BUILD_TIME: buildTime,
+    NEXT_PUBLIC_BUILD_SEQUENCE: buildSequence,
   },
   ...(isPages
     ? {

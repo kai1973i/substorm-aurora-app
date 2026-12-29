@@ -6,8 +6,8 @@
  * worker registration for notification display (the page constructor throws
  * there). Clicking a notification focuses the app or opens it.
  */
-self.addEventListener("install", () => {
-  self.skipWaiting();
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {

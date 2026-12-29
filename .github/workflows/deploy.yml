@@ -114,6 +114,7 @@ jobs:
           BUILD_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           GITHUB_PAGES: "true"
           NEXT_PUBLIC_BASE_PATH: "/${{ github.event.repository.name }}"
+          NEXT_PUBLIC_BUILD_SEQUENCE: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || github.run_id }}
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

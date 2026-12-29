@@ -64,8 +64,11 @@ gelöscht werden; sie enthalten die Archive. Details unter
   Versionshinweise in `src/lib/generated-changelog.json`.
 - Manuelle Einträge in `src/lib/changelog.ts` haben Vorrang; Deep-Links öffnen die
   passenden Tabs oder Abschnitte.
-- `public/version.json` bzw. `src/app/version.json/route.ts` dient der installierten PWA
-  als rein lokale Update-Prüfung; der Service Worker cached keine Seiten.
+- `public/version.json` bzw. `src/app/version.json/route.ts` dient jedem Browser-Tab und der
+  installierten PWA als rein lokale Update-Prüfung; der Service Worker cached keine Seiten.
+  Die Deploy-Sequenz aus dem Workflow ordnet Builds; lokale Builds fallen auf Bauzeit und
+  SemVer zurück. Rückkehr-Prüfungen sind auf eine pro Minute gedrosselt, der reguläre
+  Abstand beträgt 15 Minuten.
 - Die PWA-Meldung lässt sich einklappen und mit „Später“ für die Sitzung ausblenden (keine
   Speicherung, kein Push).
 
