@@ -1,5 +1,19 @@
 [
   {
+    "version": "11.1.0",
+    "date": "2026-12-29",
+    "build": "2654783",
+    "changes": [
+      "Breitengrad-Ring mit NRCan YKC02 und FCC stabilisieren."
+    ],
+    "notes": [
+      {
+        "text": "Breitengrad-Ring mit NRCan YKC02 und FCC stabilisieren.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "11.0.0",
     "date": "2026-12-29",
     "build": "e25feaa",
@@ -265,20 +279,6 @@
         "text": "Versionsnotizen synthetisch prüfen.",
         "category": "verbessert",
         "link": "?tab=pruefung#aktivitaetspruefung"
-      }
-    ]
-  },
-  {
-    "version": "8.2.1",
-    "date": "2026-12-28",
-    "build": "c23f725",
-    "changes": [
-      "Doku: IMAP-Backup im README beschreiben."
-    ],
-    "notes": [
-      {
-        "text": "Doku: IMAP-Backup im README beschreiben.",
-        "category": "verbessert"
       }
     ]
   }
