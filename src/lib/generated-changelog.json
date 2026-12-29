@@ -1,5 +1,19 @@
 [
   {
+    "version": "9.0.2",
+    "date": "2026-12-29",
+    "build": "3e10ef8",
+    "changes": [
+      "Positivbucht-Index: Ende des Nachtsektors je Station anzeigen."
+    ],
+    "notes": [
+      {
+        "text": "Positivbucht-Index: Ende des Nachtsektors je Station anzeigen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "9.0.1",
     "date": "2026-12-29",
     "build": "7a5a88e",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "Doppelte Diagramm-Tooltips beheben.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "4.3.0",
-    "date": "2026-12-27",
-    "build": "9cfbd6f",
-    "changes": [
-      "GitHub-Pages-Deploy an die Verifikation binden."
-    ],
-    "notes": [
-      {
-        "text": "GitHub-Pages-Deploy an die Verifikation binden.",
         "category": "verbessert"
       }
     ]
