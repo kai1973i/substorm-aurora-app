@@ -1,5 +1,19 @@
 [
   {
+    "version": "9.2.1",
+    "date": "2026-12-29",
+    "build": "42fd165",
+    "changes": [
+      "Ungenutzte Importe und Variablen entfernen."
+    ],
+    "notes": [
+      {
+        "text": "Ungenutzte Importe und Variablen entfernen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "9.2.0",
     "date": "2026-12-29",
     "build": "8b31f53",
@@ -264,20 +278,6 @@
     "notes": [
       {
         "text": "Quellenwechsel mit echten SOLAR-1- und AL-Daten prüfen.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "6.0.0",
-    "date": "2026-12-28",
-    "build": "36cc85a",
-    "changes": [
-      "Strikte Quellenauswahl SOLAR-1/ACE für die Live-Vorhersage verwenden."
-    ],
-    "notes": [
-      {
-        "text": "Strikte Quellenauswahl SOLAR-1/ACE für die Live-Vorhersage verwenden.",
         "category": "verbessert"
       }
     ]
