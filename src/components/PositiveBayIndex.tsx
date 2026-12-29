@@ -503,18 +503,26 @@ export default function PositiveBayIndex() {
             </dl>
           </div>
           <div>
-            <div className="card-label">Ereignisse der letzten 7 Tage</div>
             {history.length === 0 ? (
-              <p className="muted">Noch keine gespeicherten Ereignisse.</p>
+              <>
+                <div className="card-label">Ereignisse der letzten 7 Tage</div>
+                <p className="muted">Noch keine gespeicherten Ereignisse.</p>
+              </>
             ) : (
-              <ul className="tight" style={{ marginTop: 4 }}>
-                {[...history].reverse().slice(0, 12).map((e) => (
-                  <li key={e.time}>
-                    <strong>{fmtDayClock(e.time)}</strong> — Spitze {fmtSigned(e.peakNt)} nT,{" "}
-                    {e.strongStations} Stationen ≥ {POSITIVE_BAY_THRESHOLD_NT} nT
-                  </li>
-                ))}
-              </ul>
+              <details className="overview-fold">
+                <summary>
+                  Ereignisse der letzten 7 Tage ({history.length})
+                  <MaterialIcon name="expand_more" className="disclosure-icon" />
+                </summary>
+                <ul className="tight" data-pbi-history>
+                  {[...history].reverse().slice(0, 12).map((e) => (
+                    <li key={e.time}>
+                      <strong>{fmtDayClock(e.time)}</strong> — Spitze {fmtSigned(e.peakNt)} nT,{" "}
+                      {e.strongStations} Stationen ≥ {POSITIVE_BAY_THRESHOLD_NT} nT
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </div>
         </div>
@@ -767,37 +775,43 @@ export default function PositiveBayIndex() {
               Keine Positivbucht-Ereignisse heute (UTC).
             </p>
           ) : (
-            <ul className="tight" style={{ marginTop: 4 }} data-pbi-event-checks>
-              {[...checks].reverse().map((c) => {
-                const detail = eventById.get(c.eventTime);
-                return (
-                  <li key={c.eventTime}>
-                    <strong>{fmtClock(c.eventTime)}</strong>{" "}
-                    <span className="muted">
-                      (vor {Math.max(0, Math.round((result.now - c.eventTime) / 60_000))} min)
-                    </span>
-                    {" — "}
-                    {c.status === "matched" ? (
-                      <strong>bestätigt Vorhersage</strong>
-                    ) : c.status === "unmatched" ? (
-                      <span>ohne Vorhersage</span>
-                    ) : (
-                      <span>Prüfung läuft</span>
-                    )}
-                    {detail ? (
-                      <div className="muted">
-                        Spitze {fmtSigned(detail.peakNt)} nT · {detail.strongStations}{" "}
-                        {detail.strongStations === 1 ? "Station" : "Stationen"} ≥{" "}
-                        {POSITIVE_BAY_THRESHOLD_NT} nT · {detail.nightStations} im Nachtsektor
-                      </div>
-                    ) : null}
-                    {c.hints.length > 0 ? (
-                      <div className="muted">{c.hints.map(fmtHint).join(" · ")}</div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+            <details className="overview-fold overview-fold-tight">
+              <summary>
+                Ereignisse heute ({checks.length})
+                <MaterialIcon name="expand_more" className="disclosure-icon" />
+              </summary>
+              <ul className="tight" data-pbi-event-checks>
+                {[...checks].reverse().map((c) => {
+                  const detail = eventById.get(c.eventTime);
+                  return (
+                    <li key={c.eventTime}>
+                      <strong>{fmtClock(c.eventTime)}</strong>{" "}
+                      <span className="muted">
+                        (vor {Math.max(0, Math.round((result.now - c.eventTime) / 60_000))} min)
+                      </span>
+                      {" — "}
+                      {c.status === "matched" ? (
+                        <strong>bestätigt Vorhersage</strong>
+                      ) : c.status === "unmatched" ? (
+                        <span>ohne Vorhersage</span>
+                      ) : (
+                        <span>Prüfung läuft</span>
+                      )}
+                      {detail ? (
+                        <div className="muted">
+                          Spitze {fmtSigned(detail.peakNt)} nT · {detail.strongStations}{" "}
+                          {detail.strongStations === 1 ? "Station" : "Stationen"} ≥{" "}
+                          {POSITIVE_BAY_THRESHOLD_NT} nT · {detail.nightStations} im Nachtsektor
+                        </div>
+                      ) : null}
+                      {c.hints.length > 0 ? (
+                        <div className="muted">{c.hints.map(fmtHint).join(" · ")}</div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
           )}
           {hints.onsetError || hints.groundError ? (
             <div className="alert warn" style={{ marginTop: 8 }}>
@@ -826,21 +840,29 @@ export default function PositiveBayIndex() {
             </p>
           </details>
           <div style={{ marginTop: 10 }}>
-            <div className="card-label">Ereignisse der letzten 7 Tage (lokal gespeichert)</div>
             {history.length === 0 ? (
-              <p className="muted" style={{ marginTop: 4 }}>
-                Noch keine gespeicherten Ereignisse.
-              </p>
+              <>
+                <div className="card-label">Ereignisse der letzten 7 Tage (lokal gespeichert)</div>
+                <p className="muted" style={{ marginTop: 4 }}>
+                  Noch keine gespeicherten Ereignisse.
+                </p>
+              </>
             ) : (
-              <ul className="tight" style={{ marginTop: 4 }} data-pbi-history>
-                {[...history].reverse().map((e) => (
-                  <li key={e.time}>
-                    <strong>{fmtDayClock(e.time)}</strong> — Spitze {fmtSigned(e.peakNt)} nT,{" "}
-                    {e.strongStations} {e.strongStations === 1 ? "Station" : "Stationen"} ≥{" "}
-                    {POSITIVE_BAY_THRESHOLD_NT} nT ({e.nightStations} im Nachtsektor)
-                  </li>
-                ))}
-              </ul>
+              <details className="overview-fold">
+                <summary>
+                  Ereignisse der letzten 7 Tage ({history.length}) · lokal gespeichert
+                  <MaterialIcon name="expand_more" className="disclosure-icon" />
+                </summary>
+                <ul className="tight" data-pbi-history>
+                  {[...history].reverse().map((e) => (
+                    <li key={e.time}>
+                      <strong>{fmtDayClock(e.time)}</strong> — Spitze {fmtSigned(e.peakNt)} nT,{" "}
+                      {e.strongStations} {e.strongStations === 1 ? "Station" : "Stationen"} ≥{" "}
+                      {POSITIVE_BAY_THRESHOLD_NT} nT ({e.nightStations} im Nachtsektor)
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
             <details className="overview-fold">
               <summary>
