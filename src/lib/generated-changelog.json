@@ -1,5 +1,19 @@
 [
   {
+    "version": "12.0.0",
+    "date": "2026-12-29",
+    "build": "2c19dec",
+    "changes": [
+      "Breitengrad-Ring: Daten trennen und Anzeige verbessern."
+    ],
+    "notes": [
+      {
+        "text": "Breitengrad-Ring: Daten trennen und Anzeige verbessern.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "11.1.0",
     "date": "2026-12-29",
     "build": "2654783",
@@ -264,21 +278,6 @@
       {
         "text": "Archive: Quellenanzeige auf SOLAR-1 vereinheitlichen.",
         "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "8.2.2",
-    "date": "2026-12-28",
-    "build": "139f872",
-    "changes": [
-      "Versionsnotizen synthetisch prüfen."
-    ],
-    "notes": [
-      {
-        "text": "Versionsnotizen synthetisch prüfen.",
-        "category": "verbessert",
-        "link": "?tab=pruefung#aktivitaetspruefung"
       }
     ]
   }
