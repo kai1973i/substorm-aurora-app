@@ -468,10 +468,10 @@ export default function PrivacyNotice() {
                   <code>imag-data.bgs.ac.uk</code>
                 </td>
                 <td>
-                  Im Untertab „Live-Magnetometer“ (sechs Stationen des Breitengrad-Rings und
+                  Im Untertab „Live-Magnetometer“ (fünf Stationen des Breitengrad-Rings und
                   Stationen in Nordeuropa/Svalbard) sowie im Bereich „Daten &amp; Modelle“
                   (Positivbucht-Index, sieben Stationen in Europa, Nordamerika, Japan, Australien
-                  und Honolulu; bei Positivbucht-Ereignissen zusätzlich die sechs
+                  und Honolulu; bei Positivbucht-Ereignissen zusätzlich die fünf
                   INTERMAGNET-Stationen des Breitengrad-Rings für den Boden-Hinweis); beim Öffnen
                   und danach alle 2 Minuten, solange der Bereich gewählt ist
                   (auch bei verstecktem Browser-Tab)
@@ -501,14 +501,15 @@ export default function PrivacyNotice() {
                   <code>www.earthquakescanada.nrcan.gc.ca</code>
                 </td>
                 <td>
-                  Im Untertab „Live-Magnetometer“ für die Station SNK des Breitengrad-Rings und im
-                  Bereich „Daten &amp; Modelle“ für den Boden-Hinweis der Positivbucht; beim Öffnen
-                  und danach alle 2 Minuten, solange der Bereich gewählt ist
-                  (auch bei verstecktem Browser-Tab)
+                  Im Untertab „Live-Magnetometer“ für die Stationen SNK, FCC und YKC02 des
+                  Breitengrad-Rings und im Bereich „Daten &amp; Modelle“ für den Boden-Hinweis der
+                  Positivbucht; beim Öffnen und danach alle 2 Minuten, solange der Bereich gewählt
+                  ist (auch bei verstecktem Browser-Tab)
                 </td>
                 <td>
-                  Messwerte der Station Sanikiluaq (1-Minuten-X-Werte als miniSEED) und Zeitraum;
-                  technisch: IP-Adresse, Zeit und Browserangaben. Keine Nutzerkoordinaten.
+                  Messwerte der Stationen Sanikiluaq (SNK), Fort Churchill (FCC) und Yellowknife
+                  (YKC02) (1-Minuten-X-Werte als miniSEED) und Zeitraum; technisch: IP-Adresse, Zeit
+                  und Browserangaben. Keine Nutzerkoordinaten.
                 </td>
                 <td>
                   Kanada

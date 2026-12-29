@@ -255,11 +255,11 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
    Y-Beschriftung hat mehr Abstand zum Rand und die Zeitachse zeigt drei statt vier
    Beschriftungen.
 3. **Live-Magnetometer** (clientseitig, drei Netze plus Boden-Erkennung):
-   - **Substurmerkennung vom Boden** mit einem Ring aus sieben Stationen auf einem
-     Breitengrad-Gürtel bei 63–69° geomagnetischer Breite (College, Yellowknife, Sanikiluaq,
-     Narsarsuaq, Abisko, Lycksele, Sodankylä). Sechs INTERMAGNET-Stationen liefern 1-Minuten-X
-     über BGS GIN/HAPI; SNK (Sanikiluaq) liefert 1-Minuten-X (UFX) als miniSEED über NRCan-FDSN
-     (Netz C2, R0). Index IL = untere
+   - **Substurmerkennung vom Boden** mit einem Ring aus acht Stationen auf einem
+     Breitengrad-Gürtel bei 63–69° geomagnetischer Breite (College, Yellowknife [YKC02],
+     Fort Churchill [FCC], Sanikiluaq [SNK], Narsarsuaq, Abisko, Lycksele, Sodankylä). Fünf
+     INTERMAGNET-Stationen liefern 1-Minuten-X über BGS GIN/HAPI; SNK, FCC und YKC02 liefern
+     1-Minuten-X (UFX) als miniSEED über NRCan-FDSN (Netz C2, R0). Index IL = untere
      Einhüllende von ΔX (Referenz: Median von [t − 120, t − 60] min); Onsets nach Newell &
      Gjerloev (2011), wie für AL. Anzeige von IL-Kurve (3 h), Onsets, Status und Stationen.
      Test 2016 gegen AL-Onsets: 47,4 % innerhalb ±15 min erkannt, Korrelation IL–AL 0,74
@@ -687,19 +687,24 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   `src/components/LiveMagnetometers.tsx` (Aktualisierung alle 2 Minuten). Die Daten sind
   vorläufig und fließen nicht in das Prognosemodell ein.
 - `src/lib/ground-substorm.ts` (Core aus dem Daten-Repo, unverändert): Analyse der
-  Boden-Substurmerkennung für den Ring aus sieben Stationen bei 62,9–68,9° geomagnetischer
-  Breite (Index IL als untere Einhüllende von ΔX, Onsets nach Newell & Gjerloev). Die
-  historische Prüfung 2016 nutzt den Ring mit FCC über BGS GIN/HAPI; Ergebnisse in
-  `public/data/validation-ground-substorm.json`, angezeigt im Tab „Prüfung“. Diese Datei
-  gehört zum Daten-Snapshot und wird bei einer Synchronisation aus dem Daten-Repo ersetzt.
+  Boden-Substurmerkennung für den historischen Ring aus sieben Stationen im Testjahr 2016 bei
+  62,9–68,9° geomagnetischer Breite (Index IL als untere Einhüllende von ΔX, Onsets nach
+  Newell & Gjerloev). Die Prüfung 2016 nutzt FCC und YKC über BGS GIN/HAPI; Ergebnisse in
+  `public/data/validation-ground-substorm.json`, angezeigt im Tab „Prüfung“. Diese Datei und
+  die Prüfdatei gehören zum Daten-Snapshot und werden bei einer Synchronisation aus dem
+  Daten-Repo ersetzt.
 - `src/lib/ground-ring.ts` (PWA-eigen, nicht im Daten-Snapshot): Live-Anbindung des Rings mit
-  sechs INTERMAGNET-Stationen (BGS GIN/HAPI, xyzf) und SNK (Sanikiluaq, Kanada) über Natural
-  Resources Canada (NRCan-FDSN, C2 R0 UFX, 1-Minuten-X als miniSEED). SNK ersetzt FCC, das
-  über BGS GIN/HAPI nur noch verspätet oder tagelang ohne aktuelle Werte lieferte. Nutzt die
-  Analyse aus `src/lib/ground-substorm.ts`; Komponente `src/components/GroundSubstorm.tsx`
-  (Live, Aktualisierung alle 2 Minuten). Der NRCan-Abruf wird bei HTTP 503 oder
-  Netzwerkfehler bis zu zweimal (800 ms und 1,6 s) wiederholt. Weil die Datei nicht im
-  Snapshot steht, überschreibt ein Daten-Update die SNK-Anbindung nicht.
+  acht Stationen: fünf INTERMAGNET-Stationen (CMO, NAQ, ABK, LYC, SOD; BGS GIN/HAPI, xyzf)
+  und drei NRCan-Stationen (SNK in Sanikiluaq, FCC in Fort Churchill, YKC02 in Yellowknife;
+  NRCan-FDSN, C2 R0 UFX, 1-Minuten-X als miniSEED). YKC02 ersetzt BGS YKC, das seit
+  17.12.2026 keine neuen Werte mehr lieferte; es ist das Sekundärgerät am Standort
+  Yellowknife. FCC kam über NRCan zurück, nachdem BGS FCC am 28.12.2026 stehenblieb.
+  Stationskoordinaten für FCC und Yellowknife entsprechen dem Daten-Repo. Nutzt die Analyse
+  aus `src/lib/ground-substorm.ts`; Komponente `src/components/GroundSubstorm.tsx` (Live,
+  Aktualisierung alle 2 Minuten), mindestens 3 Stationen bleiben für IL Pflicht. Die drei
+  NRCan-Stationen werden in einer gemeinsamen FDSN-Abfrage geladen; bei HTTP 503 oder
+  Netzwerkfehler wird der Abruf bis zu zweimal (800 ms und 1,6 s) wiederholt. Weil die Datei nicht im Snapshot steht, überschreibt ein Daten-Update diese
+  Live-Anbindung nicht.
 - `src/lib/miniseed.ts` (PWA-eigen, nicht im Daten-Snapshot): kleiner miniSEED-2.x-Parser für
   NRCan-FDSN (Blockette 1000; int16/int24/int32/float32/float64; Steim wird mit klarer
   Fehlermeldung abgelehnt).
@@ -1027,7 +1032,7 @@ automatisch in den Cache (`/tmp/oval-all`). Für die AACGM-nach-CGM-Umrechnung b
 Hilfswerkzeuge (AACGM-v2, IGRF-14) einmalig. Mit warmem Cache dauert der Lauf etwa 1 Minute.
 
 Die Boden-Substurmerkennung wird mit den 1-Minuten-X-Werten (xyzf) der sieben Ring-Stationen
-geprüft. Die Daten werden nicht im Repository gespeichert: pro Station und Monat eine Datei
+des Testjahrs 2016 (FCC und YKC über BGS) geprüft. Die Daten werden nicht im Repository gespeichert: pro Station und Monat eine Datei
 `<code>_2016-MM.csv` über BGS GIN/HAPI laden (`<code>/best-avail/PT1M/xyzf`), z. B. mit
 `curl`, unter `/tmp/ring2016` ablegen und dann auswerten:
 
@@ -1169,9 +1174,9 @@ aufgerufen.
   und G2 ist die AL-Schwankung im Fenster klein; ARV und Korrelation streuen dadurch stärker.
 - Die Live-Magnetometer (FMI, USGS, INTERMAGNET) und NRCan-Daten sind vorläufig und zeigen die
   lokale magnetische Unruhe (ΔX); sie sind nicht im Wahrscheinlichkeitsmodell. Die
-  Boden-Erkennung nutzt einen Ring aus sechs INTERMAGNET-Stationen und der NRCan-Station SNK bei
-  63–69° geomagnetischer Breite (Alaska bis Skandinavien). Im Testjahr 2016 (mit FCC statt SNK)
-  erkannte sie 47,4 % der AL-Onsets innerhalb von ±15 min
+  Boden-Erkennung nutzt einen Ring aus fünf INTERMAGNET-Stationen und drei NRCan-Stationen
+  (SNK, FCC, YKC02) bei 63–69° geomagnetischer Breite (Alaska bis Skandinavien). Im Testjahr
+  2016 (mit FCC und YKC über BGS) erkannte sie 47,4 % der AL-Onsets innerhalb von ±15 min
   (Korrelation IL–AL 0,74, Median-Zeitversatz 0 min); 65,8 % der Boden-Onsets passten zu einem
   AL-Onset. Die Trefferquote ist begrenzt, weil Asien und die Südhalbkugel fehlen, nur wenige
   Stationen verfügbar sind und einzelne Stationen verspätet oder gar nicht melden. IL ist ein

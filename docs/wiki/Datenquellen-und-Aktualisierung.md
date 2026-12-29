@@ -12,15 +12,16 @@ Server. Welche Daten übertragen werden, steht unter [Datenschutz-und-Speicherun
 | GitHub Raw (`raw.githubusercontent.com`) | Aktivitätsarchiv `activity_history.json` und Onset-Archiv `onset_history.json`; tägliche Prüfdateien `onset-verification.json`, `activity-verification.json` und `validation-live-operational.json` aus dem Daten-Repo `kai1973i/substorm-aurora-data` | Aktivitätsarchiv beim Öffnen von „Daten & Modelle“; Onset-Archiv erst beim Öffnen der v5-Details und danach bei jeder Aktualisierung, solange sie offen sind; Prüfdateien beim Öffnen der Prüfansicht und der v5-Details (bei Ausfall eingebauter Stand) |
 | FMI Open Data (`opendata.fmi.fi`) | 1-Minuten-X-Werte finnischer Magnetometerstationen | Im Tab „Live-Magnetometer“ beim Öffnen und danach alle 2 Minuten |
 | USGS Geomagnetism (`geomag.usgs.gov`) | 1-Minuten-X-Werte in Alaska | Im Tab „Live-Magnetometer“ beim Öffnen und danach alle 2 Minuten |
-| INTERMAGNET über BGS GIN/HAPI (`imag-data.bgs.ac.uk`) | 1-Minuten-X-Werte in Nordeuropa/Svalbard, Positivbucht-Index und sechs Stationen des Breitengrad-Rings | Im Tab „Live-Magnetometer“ und in „Daten & Modelle“ beim Öffnen und danach alle 2 Minuten |
-| Natural Resources Canada (NRCan), FDSN (`www.earthquakescanada.nrcan.gc.ca`) | 1-Minuten-X-Werte (UFX, miniSEED) der Station SNK für den Breitengrad-Ring und den Boden-Hinweis | Im Tab „Live-Magnetometer“ und in „Daten & Modelle“ beim Öffnen und danach alle 2 Minuten |
+| INTERMAGNET über BGS GIN/HAPI (`imag-data.bgs.ac.uk`) | 1-Minuten-X-Werte in Nordeuropa/Svalbard, Positivbucht-Index und fünf Stationen des Breitengrad-Rings | Im Tab „Live-Magnetometer“ und in „Daten & Modelle“ beim Öffnen und danach alle 2 Minuten |
+| Natural Resources Canada (NRCan), FDSN (`www.earthquakescanada.nrcan.gc.ca`) | 1-Minuten-X-Werte (UFX, miniSEED) der Stationen SNK, FCC und YKC02 für den Breitengrad-Ring und den Boden-Hinweis | Im Tab „Live-Magnetometer“ und in „Daten & Modelle“ beim Öffnen und danach alle 2 Minuten |
 | Open-Meteo (`api.open-meteo.com`) | Bewölkung und stündliche Wetterwerte für den gewählten Ort | Beim Öffnen der App und bei jeder gültigen Änderung der Koordinaten |
 | GitHub Issues (nur als Link) | Öffentlicher Kontaktweg | Nur wenn Sie den Link anklicken; die App kontaktiert GitHub Issues nicht selbst |
 
 Die Analyse des Boden-Rings steht im gemeinsamen Kern `src/lib/ground-substorm.ts` (Daten-Repo,
-mit FCC im historischen Testjahr 2016). Die Live-Anbindung mit der NRCan-Station SNK liegt in
-der PWA-eigenen `src/lib/ground-ring.ts` und der miniSEED-Parser in `src/lib/miniseed.ts`;
-beide Dateien stehen nicht im `data-snapshot.json` und bleiben bei einem Daten-Update erhalten.
+mit FCC und YKC im historischen Testjahr 2016). Die Live-Anbindung mit den NRCan-Stationen SNK,
+FCC und YKC02 liegt in der PWA-eigenen `src/lib/ground-ring.ts` und der miniSEED-Parser in
+`src/lib/miniseed.ts`; beide Dateien stehen nicht im `data-snapshot.json` und bleiben bei einem
+Daten-Update erhalten.
 
 ## Aktualisierung und Pause
 

@@ -186,10 +186,11 @@ export default function GroundSubstorm() {
         <div>
           <h3>Substurmerkennung vom Boden: Breitengrad-Ring</h3>
           <p className="muted" style={{ margin: 0 }}>
-            Sieben Magnetometer-Stationen auf einem Breitengrad-Gürtel bei 63–69° geomagnetischer
-            Breite, von Alaska über Kanada und Grönland bis Skandinavien: sechs INTERMAGNET-Stationen
-            über BGS GIN/HAPI und die NRCan-Station SNK in Sanikiluaq. Die untere Einhüllende der
-            horizontalen Störungen (IL) zeigt negative Buchten des Polarlicht-Elektrojets.
+            Acht Magnetometer-Stationen auf einem Breitengrad-Gürtel bei 63–69° geomagnetischer
+            Breite, von Alaska über Kanada und Grönland bis Skandinavien: fünf INTERMAGNET-Stationen
+            über BGS GIN/HAPI und drei NRCan-Stationen (SNK in Sanikiluaq, FCC in Fort Churchill,
+            YKC02 in Yellowknife). Die untere Einhüllende der horizontalen Störungen (IL) zeigt
+            negative Buchten des Polarlicht-Elektrojets.
           </p>
         </div>
         <button
@@ -345,10 +346,10 @@ export default function GroundSubstorm() {
       <p className="muted" style={{ marginTop: 8 }}>
         ΔX = X (Nordkomponente) minus Median der 2 Stunden [−120, −60] min vor dem jeweiligen
         Zeitpunkt. IL = Minimum über alle Stationen mit gültigem ΔX (mindestens{" "}
-        {RING_MIN_STATIONS} Stationen). Daten: sechs INTERMAGNET-Stationen, „best-avail“ 1-min-Werte
+        {RING_MIN_STATIONS} Stationen). Daten: fünf INTERMAGNET-Stationen, „best-avail“ 1-min-Werte
         (xyzf) über den BGS-Dienst GIN/HAPI, Quellenangabe der Observatorien erforderlich; SNK
-        (Sanikiluaq) über Natural Resources Canada (NRCan-FDSN, C2 R0 UFX, 1-min-X, miniSEED),
-        Quellenangabe erforderlich, vorläufig. Im
+        (Sanikiluaq), FCC (Fort Churchill) und YKC02 (Yellowknife) über Natural Resources Canada
+        (NRCan-FDSN, C2 R0 UFX, 1-min-X, miniSEED), Quellenangabe erforderlich, vorläufig. Im
         Vergleichsjahr {groundVal.year} wurden {fmtPct(groundVal.hitRate)} der AL-Onsets innerhalb
         von ±{groundVal.method.matchWindowMin} min erkannt
         ({groundVal.matchedAlOnsets}/{groundVal.alOnsetsEvaluable}), die Korrelation von IL und AL

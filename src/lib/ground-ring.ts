@@ -2,11 +2,13 @@
  * Live ground ring with SNK from NRCan FDSN (PWA-owned, not part of the shared core).
  *
  * `src/lib/ground-substorm.ts` is a core file copied from the data repository and
- * keeps the historical 2016 ring with FCC. This adapter uses its analysis and types
- * unchanged but fetches the live ring with six INTERMAGNET stations via BGS GIN/HAPI
- * and SNK (Sanikiluaq, Canada) via NRCan FDSN as miniSEED. Both `ground-ring.ts`
- * and `miniseed.ts` are PWA-owned and not in `data-snapshot.json`, so a data sync
- * cannot overwrite the SNK integration.
+ * keeps the historical 2016 ring with FCC and YKC via BGS. This adapter uses its
+ * analysis and types unchanged but fetches the live ring with five INTERMAGNET
+ * stations via BGS GIN/HAPI and SNK (Sanikiluaq), FCC (Fort Churchill) and YKC02
+ * (Yellowknife) via NRCan FDSN as miniSEED. Station coordinates for FCC and
+ * Yellowknife follow the data repository; YKC02 is the secondary instrument at
+ * the YKC site. Both `ground-ring.ts` and `miniseed.ts` are PWA-owned and not in
+ * `data-snapshot.json`, so a data sync cannot overwrite this integration.
  *
  * Data are provisional. The detection is independent of the solar-wind forecast
  * probability and is not an official warning.
@@ -45,7 +47,8 @@ export interface RingStation extends CoreRingStation {
 
 export const RING_STATIONS: RingStation[] = [
   { code: "CMO", name: "College, Alaska", latitude: 64.874, longitude: -147.86, geomagLatitude: 65.7, source: "bgs" },
-  { code: "YKC", name: "Yellowknife, Kanada", latitude: 62.48, longitude: -114.48, geomagLatitude: 68.5, source: "bgs" },
+  { code: "YKC02", name: "Yellowknife, Kanada", latitude: 62.48, longitude: -114.48, geomagLatitude: 68.5, source: "nrcan" },
+  { code: "FCC", name: "Fort Churchill, Kanada", latitude: 58.759, longitude: -94.088, geomagLatitude: 67.1, source: "nrcan" },
   { code: "SNK", name: "Sanikiluaq, Kanada", latitude: 56.5, longitude: -79.2, geomagLatitude: 65.6, source: "nrcan" },
   { code: "NAQ", name: "Narsarsuaq, Grönland", latitude: 61.17, longitude: -45.43, geomagLatitude: 68.9, source: "bgs" },
   { code: "ABK", name: "Abisko, Schweden", latitude: 68.358, longitude: 18.823, geomagLatitude: 66.4, source: "bgs" },
@@ -147,53 +150,74 @@ async function fetchNrcanData(url: string): Promise<ArrayBuffer> {
   throw lastError ?? new Error("Unbekannter Fehler");
 }
 
-async function fetchNrcanRingStation(
-  meta: RingStation,
+async function fetchNrcanRingStations(
+  stations: RingStation[],
   nowMs: number,
   windowMinutes: number,
-): Promise<RingStationSeries> {
+): Promise<Pick<GroundRingData, "series" | "failed">> {
+  if (stations.length === 0) return { series: [], failed: [] };
   const gridEnd = Math.floor(nowMs / MINUTE_MS) * MINUTE_MS;
   const startMs = gridEnd - (windowMinutes - 1) * MINUTE_MS;
   const endMs = gridEnd + MINUTE_MS;
   const url = new URL(NRCan_FDSN);
   url.searchParams.set("network", "C2");
-  url.searchParams.set("station", meta.code);
+  url.searchParams.set("station", stations.map((station) => station.code).join(","));
   url.searchParams.set("location", "R0");
   url.searchParams.set("channel", "UFX");
   url.searchParams.set("starttime", isoMinute(startMs));
   url.searchParams.set("endtime", isoMinute(endMs));
-  const buffer = await fetchNrcanData(url.toString());
-  if (buffer.byteLength === 0) throw new Error("Keine Daten (leere Antwort)");
-  const traces = parseMiniSeed(buffer);
-  const trace = traces.find(
-    (t) =>
-      t.network === "C2" &&
-      t.station === meta.code &&
-      t.location === "R0" &&
-      t.channel === "UFX",
-  );
-  if (!trace) throw new Error("miniSEED: UFX-Datensatz fehlt");
-  const times: number[] = [];
-  const x: number[] = [];
-  for (let i = 0; i < trace.times.length; i++) {
-    const t = trace.times[i];
-    const v = trace.values[i];
-    if (Number.isFinite(t) && Number.isFinite(v) && Math.abs(v) < 90_000) {
-      times.push(t);
-      x.push(v);
-    }
-  }
-  if (times.length < 30) throw new Error("Zu wenige gültige Werte");
-  return { code: meta.code, times, x };
-}
 
-async function fetchRingStation(
-  meta: RingStation,
-  nowMs: number,
-  windowMinutes: number,
-): Promise<RingStationSeries> {
-  if (meta.source === "nrcan") return fetchNrcanRingStation(meta, nowMs, windowMinutes);
-  return fetchBgsRingStation(meta, nowMs, windowMinutes);
+  const allFailed = (message: string): Pick<GroundRingData, "series" | "failed"> => ({
+    series: [],
+    failed: stations.map((station) => ({ code: station.code, message })),
+  });
+
+  let buffer: ArrayBuffer;
+  try {
+    buffer = await fetchNrcanData(url.toString());
+  } catch (error) {
+    return allFailed(error instanceof Error ? error.message : "Fehler");
+  }
+  if (buffer.byteLength === 0) return allFailed("Keine Daten (leere Antwort)");
+
+  let traces: ReturnType<typeof parseMiniSeed>;
+  try {
+    traces = parseMiniSeed(buffer);
+  } catch (error) {
+    return allFailed(error instanceof Error ? error.message : "Fehler");
+  }
+
+  const series: RingStationSeries[] = [];
+  const failed: { code: string; message: string }[] = [];
+  for (const meta of stations) {
+    const trace = traces.find(
+      (t) =>
+        t.network === "C2" &&
+        t.station === meta.code &&
+        t.location === "R0" &&
+        t.channel === "UFX",
+    );
+    if (!trace) {
+      failed.push({ code: meta.code, message: "miniSEED: UFX-Datensatz fehlt" });
+      continue;
+    }
+    const times: number[] = [];
+    const x: number[] = [];
+    for (let i = 0; i < trace.times.length; i++) {
+      const t = trace.times[i];
+      const v = trace.values[i];
+      if (Number.isFinite(t) && Number.isFinite(v) && Math.abs(v) < 90_000) {
+        times.push(t);
+        x.push(v);
+      }
+    }
+    if (times.length < 30) {
+      failed.push({ code: meta.code, message: "Zu wenige gültige Werte" });
+      continue;
+    }
+    series.push({ code: meta.code, times, x });
+  }
+  return { series, failed };
 }
 
 /**
@@ -204,20 +228,35 @@ export async function fetchGroundRing(
   nowMs = Date.now(),
   windowMinutes = RING_WINDOW_MINUTES,
 ): Promise<GroundRingData> {
-  const results = await Promise.allSettled(
-    RING_STATIONS.map((s) => fetchRingStation(s, nowMs, windowMinutes)),
-  );
-  const series: RingStationSeries[] = [];
-  const failed: { code: string; message: string }[] = [];
-  results.forEach((r, i) => {
-    if (r.status === "fulfilled") {
-      series.push(r.value);
+  const bgsStations = RING_STATIONS.filter((station) => station.source === "bgs");
+  const nrcanStations = RING_STATIONS.filter((station) => station.source === "nrcan");
+  const [bgsResults, nrcanResult] = await Promise.all([
+    Promise.allSettled(bgsStations.map((station) => fetchBgsRingStation(station, nowMs, windowMinutes))),
+    fetchNrcanRingStations(nrcanStations, nowMs, windowMinutes),
+  ]);
+
+  const byCode = new Map<string, RingStationSeries>();
+  const failures = new Map<string, string>();
+  bgsResults.forEach((result, index) => {
+    const code = bgsStations[index].code;
+    if (result.status === "fulfilled") {
+      byCode.set(code, result.value);
     } else {
-      failed.push({
-        code: RING_STATIONS[i].code,
-        message: r.reason instanceof Error ? r.reason.message : "Fehler",
-      });
+      failures.set(code, result.reason instanceof Error ? result.reason.message : "Fehler");
     }
   });
+  for (const series of nrcanResult.series) byCode.set(series.code, series);
+  for (const failure of nrcanResult.failed) failures.set(failure.code, failure.message);
+
+  const series: RingStationSeries[] = [];
+  const failed: { code: string; message: string }[] = [];
+  for (const meta of RING_STATIONS) {
+    const value = byCode.get(meta.code);
+    if (value) {
+      series.push(value);
+    } else {
+      failed.push({ code: meta.code, message: failures.get(meta.code) ?? "Fehler" });
+    }
+  }
   return { fetchedAt: new Date().toISOString(), series, failed };
 }

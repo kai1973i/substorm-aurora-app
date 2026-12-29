@@ -51,7 +51,7 @@ frühere Prüfung erhalten.
   (413/433 = 95,4 % bei 30 min Füllung, eine 40-min-Lücke bleibt eine Unterbrechung).
 - Operative Prüfung: Workflow und Auswertung sind eingebaut und lokal getestet; auf GitHub
   müssen sie noch laufen. Bis genügend Vorhersagen vorliegen, zeigt die App keine Kennzahlen.
-- Boden-Substurmerkennung (Breitengrad-Ring, 7 Stationen, 63–69° geomagnetische Breite), Test
+- Boden-Substurmerkennung (Breitengrad-Ring, 7 Stationen im Testjahr 2016, 63–69° geomagnetische Breite), Test
   2016 gegen AL-Onsets: 47,4 % der AL-Onsets innerhalb von ±15 min erkannt (758/1 600),
   65,8 % der Boden-Onsets passen zu einem AL-Onset (757/1 151), Median-Zeitversatz 0 min,
   Korrelation IL–AL 0,74. Unabhängig vom Wahrscheinlichkeitsmodell.
@@ -1446,7 +1446,7 @@ geprüft. Header und Bedingungen können sich ändern.
 | **GFZ Kp/Hp30 JSON-API** (`kp.gfz.de/app/json/`) | Hp30 letzter Wert 16:30 bei Abfrage 17:10 UTC (etwa 40 min), 30-min-Raster. | **Kein CORS-Header** (auch nicht bei OPTIONS) | CC BY 4.0 | Nur über Server-Proxy nutzbar. Kein Roh-Magnetometer, sondern ein Index. Nicht eingebaut. |
 | **ESA SWE MAG-SWE-DAN** | Dokumentation: 1-s-Daten, etwa 5 min Latenz. | `*`, aber HAPI-Capabilities antworten mit HTTP 401 | S2P-SWE-Datenbedingungen; Registrierung/Token nötig | **Nicht anonym nutzbar.** Nicht eingebaut. |
 | **TGO, SGO und IMAGE** | TGO-Realtime-Darstellungen öffentlich; ASCII-Digitaldaten passwortgeschützt. SGO-10-s-Datei ohne CORS; `space.fmi.fi`-Realtime-Textdatei ohne CORS. | Kein CORS bei `flux.phys.uit.no`, `space.fmi.fi`, `sgo.fi` | TGO/IG PAS/SOD teils CC BY-NC bzw. IMAGE-Regeln; FMI-Stationen CC BY 4.0 | Für eine statische Browser-App nicht direkt geeignet. FMI-Stationen werden über den FMI-WFS genutzt. |
-| **NRCan FDSN dataselect** (`www.earthquakescanada.nrcan.gc.ca/fdsnws/dataselect/1/query`) | 1-min-Werte; SNK (UFX, R0) lieferte am 29.12.2026 um 19:32 UTC Werte bis 19:30 UTC (ca. 0–2 min), 361 lückenlose Werte in 6 h; RES (UFX) lieferte HTTP 204. | `*` | Quellenangabe erforderlich; kommerzielle Weitergabe eingeschränkt | **Für den Boden-Ring (SNK) gewählt.** miniSEED (float32, eine Probe pro 512-Byte-Satz); HTTP 503 kommt vor und wird bis zu zweimal wiederholt (800 ms und 1,6 s); die 503-Antworten haben keinen CORS-Header, der Browser wertet sie als Netzwerkfehler. |
+| **NRCan FDSN dataselect** (`www.earthquakescanada.nrcan.gc.ca/fdsnws/dataselect/1/query`) | 1-min-Werte; SNK, FCC und YKC02 (UFX, R0) lieferten am 29.12.2026 gegen 20:05–20:10 UTC Werte bis 20:04–20:08 UTC (1–2 min), lückenlos; SNK lieferte am selben Tag um 19:32 UTC 361 lückenlose Werte in 6 h. YKC (ohne 02) und RES lieferten HTTP 204. | `*` | Quellenangabe erforderlich; kommerzielle Weitergabe eingeschränkt | **Für den Boden-Ring (SNK, FCC, YKC02) gewählt.** miniSEED (float32, eine Probe pro 512-Byte-Satz); SNK, FCC und YKC02 werden in einer gemeinsamen Abfrage geladen; HTTP 503 kommt vor und wird bis zu zweimal wiederholt (800 ms und 1,6 s); die 503-Antworten haben keinen CORS-Header, der Browser wertet sie als Netzwerkfehler. |
 | **SuperMAG** | Keine Echtzeitdaten. | – | Rules of the Road: keine Weitergabe | Nur für die Offline-Phase 1/2. |
 
 NOAA SWPC bietet im JSON-Dienst kein Bodenmagnetometer; die GOES-Magnetometer sind
@@ -1479,17 +1479,17 @@ Bodenmagnetometer.
   Stationsauswahl, 2-Stunden-Kurve, Fehlermeldungen je Quelle und automatischer Aktualisierung
   alle 2 Minuten.
 - Die drei Netze dienen der **Anzeige** der lokalen Unruhe (ΔX). Zusätzlich nutzt die
-  **Boden-Substurmerkennung** einen eigenen Breitengrad-Ring aus sieben Stationen (sechs
-  INTERMAGNET-Stationen über BGS GIN/HAPI und die NRCan-Station SNK über FDSN; Abschnitt
-  „Bodenbasierte Substurmerkennung mit einem Breitengrad-Ring“). Weder Anzeige noch
+  **Boden-Substurmerkennung** einen eigenen Breitengrad-Ring aus acht Stationen (fünf
+  INTERMAGNET-Stationen über BGS GIN/HAPI und die drei NRCan-Stationen SNK, FCC und YKC02 über
+  FDSN; Abschnitt „Bodenbasierte Substurmerkennung mit einem Breitengrad-Ring“). Weder Anzeige noch
   Boden-Erkennung fließen in die Substurm-Wahrscheinlichkeit oder in WINDMI ein. Die spätere
   Offline-Prüfung einer 30-Minuten-Unruhe-Kennzahl (Abschnitt unten) fand für das
   Wahrscheinlichkeitsmodell keinen Nutzen; die Boden-Erkennung ist davon unabhängig.
 - Pflicht zur Namensnennung: Finnish Meteorological Institute (CC BY 4.0), USGS Geomagnetism
   Program (Public Domain), INTERMAGNET mit den Observatorien SOD, KIR, ABK, LYC, HRN und den
-  sechs Stationen des Breitengrad-Rings (CMO, YKC, NAQ, ABK, LYC, SOD) sowie Natural Resources
-  Canada (NRCan) für die Station SNK (Sanikiluaq). Die Daten sind vorläufig; die App bleibt kein
-  amtlicher Warndienst.
+  fünf Stationen des Breitengrad-Rings (CMO, NAQ, ABK, LYC, SOD) sowie Natural Resources
+  Canada (NRCan) für die Stationen SNK (Sanikiluaq), FCC (Fort Churchill) und YKC02
+  (Yellowknife). Die Daten sind vorläufig; die App bleibt kein amtlicher Warndienst.
 
 ## Bodenbasierte Substurmerkennung mit einem Breitengrad-Ring (Test 2016)
 
@@ -1501,14 +1501,23 @@ Die Erkennung ist unabhängig von der Wahrscheinlichkeit aus dem Sonnenwind und 
 
 **Live-Ring:** Die gemeinsame Analyse bleibt in `src/lib/ground-substorm.ts` (Core aus dem
 Daten-Repo). Die Live-Anbindung liegt in der PWA-eigenen `src/lib/ground-ring.ts` (nicht im
-Daten-Snapshot) und nutzt sechs INTERMAGNET-Stationen über BGS GIN/HAPI (CMO, YKC, NAQ, ABK,
-LYC, SOD) sowie die NRCan-Station **SNK** (Sanikiluaq, Kanada) über den NRCan-FDSN-Dienst
-(Netz C2, Location R0, Kanal UFX, 1-Minuten-X als miniSEED). SNK liegt bei 56,5° N, 79,2° W und 65,6°
-geomagnetischer Breite. Sie ersetzt **FCC** (Fort Churchill), das über BGS GIN/HAPI am
-29.12.2026 seit etwa einem Tag keine aktuellen Werte lieferte (viele kanadische Stationen
-endeten im Tages-Update am 28.12.2026, 19:20 UTC); YKC lieferte seit 17.12.2026 keine neuen
-Werte und bleibt vorerst im Ring. Der NRCan-Abruf war ohne Schlüssel möglich (CORS `*`), mit
-0–2 Minuten Verzögerung; bei HTTP 503 wiederholt die App den Abruf bis zu zweimal (800 ms und 1,6 s).
+Daten-Snapshot) und nutzt acht Stationen: fünf INTERMAGNET-Stationen über BGS GIN/HAPI (CMO,
+NAQ, ABK, LYC, SOD) sowie die drei NRCan-Stationen **SNK** (Sanikiluaq), **FCC** (Fort
+Churchill) und **YKC02** (Yellowknife) über den NRCan-FDSN-Dienst (Netz C2, Location R0,
+Kanal UFX, 1-Minuten-X als miniSEED). SNK liegt bei 56,5° N, 79,2° W und 65,6°
+geomagnetischer Breite, FCC bei 58,759° N, 94,088° W und 67,1°, YKC02 bei 62,48° N,
+114,48° W und 68,5° (Koordinaten für FCC und Yellowknife aus dem Daten-Repo). **YKC02**
+ersetzt BGS **YKC**, das seit 17.12.2026 keine neuen Werte mehr lieferte; YKC02 ist das
+Sekundärgerät am selben Standort. **FCC** wird über NRCan wieder aufgenommen, nachdem BGS FCC
+am 28.12.2026 um 20:08 UTC stehenblieb (viele kanadische BGS-Stationen endeten im Tages-Update;
+am 29.12.2026 um 20:08 UTC waren die BGS-Stationen FCC, YKC, BLC, IQA, MEA, STJ, OTT und BRD
+seit etwa 24 Stunden ohne neue Werte). BGS YKC und BGS FCC werden nicht mehr abgefragt;
+mindestens 3 Stationen bleiben für IL Pflicht. Die drei NRCan-Stationen werden in einer
+gemeinsamen FDSN-Abfrage geladen; der Abruf war ohne Schlüssel möglich (CORS `*`), mit
+0–2 Minuten Verzögerung; bei HTTP 503 wiederholt die App den Abruf bis zu zweimal (800 ms
+und 1,6 s). Am 29.12.2026 um 19:46 UTC lag der Index bei 19:20 UTC, weil
+mehrere BGS-Feeds verspätet waren und nur SNK und NAQ aktuelle Werte hatten; nach dem
+Aufholen der BGS-Feeds stand der Index um 20:05 UTC bei 19:58 UTC mit vier Stationen.
 
 **Stationen im Testjahr 2016 (INTERMAGNET, 1-Minuten-X, „best-avail“ xyzf über BGS GIN/HAPI):**
 
@@ -1523,12 +1532,13 @@ Werte und bleibt vorerst im Ring. Der NRCan-Abruf war ohne Schlüssel möglich (
 | SOD | Sodankylä, Finnland | 67,37° N, 26,63° O | 64,3° | 26,6° |
 
 Die geomagnetische Breite ist eine Dipol-Näherung mit Pol bei 80,85° N, 72,76° W (wie in der
-lokalen Sichtbarkeit). Die sieben Stationen liegen bei 62,9–68,9° geomagnetischer Breite
+lokalen Sichtbarkeit). Die sieben Stationen des Testjahrs 2016 liegen bei 62,9–68,9° geomagnetischer Breite
 („ein Breitengrad-Gürtel“) und verteilen sich über Längengrade von Alaska bis Skandinavien.
 Koordinaten aus `https://imag-data.bgs.ac.uk/GIN_V1/GINForms2?request=ObservatoryDetails`
-(abgerufen am 19.12.2026). Die Prüfung 2016 verwendete FCC; der Live-Ring nutzt seit dem
-29.12.2026 SNK. Für SNK liegt keine eigene 2016er-Auswertung vor. Die historischen
-BGS-Rohdaten liegen unter `/tmp/ring2016`.
+(abgerufen am 19.12.2026). Die Prüfung 2016 verwendete FCC und YKC über BGS; der Live-Ring
+nutzt seit dem 29.12.2026 SNK, FCC und YKC02 über NRCan. FCC ist dieselbe Station wie 2016;
+YKC02 ist das Sekundärgerät am Standort Yellowknife. Für SNK und YKC02 liegt keine eigene
+2016er-Auswertung vor. Die historischen BGS-Rohdaten liegen unter `/tmp/ring2016`.
 
 **Methode (kausal, `src/lib/ground-substorm.ts`; Live-Abruf in `src/lib/ground-ring.ts`):**
 
@@ -1577,20 +1587,23 @@ Korrelation je Monat 0,68–0,79.
 
 **Einordnung:**
 
-- IL aus sieben Stationen ist nur eine Näherung des globalen AL (das aus mehr Stationen und
-  mit ruhigem Tagesgang-Baseline gebildet wird). Deshalb liegt die Korrelation bei 0,74 und
-  nicht höher; ein Teil der AL-Onsets findet in Längensektoren statt, die der Ring nicht
-  abdeckt (Asien, Südatlantik).
+- IL aus sieben Stationen im Testjahr 2016 (live acht Stationen, weiterhin mindestens 3
+  nötig) ist nur eine Näherung des globalen AL (das aus mehr Stationen und mit ruhigem
+  Tagesgang-Baseline gebildet wird). Deshalb liegt die Korrelation bei 0,74 und nicht höher;
+  ein Teil der AL-Onsets findet in Längensektoren statt, die der Ring nicht abdeckt (Asien,
+  Südatlantik).
 - Die 30-Minuten-Bestätigung und der 30-min-Abstand zur Baseline führen zu einer Mindestlatenz;
   die gemeldete Onset-Zeit passt im Median auf 0 min zu AL, die Bestätigung erfolgt aber erst
   nach etwa 30 min.
 - 394 Boden-Onsets (34 %) haben keinen AL-Onset innerhalb von ±15 min. Das können lokale
   Buchten, Fehlalarme durch einzelne Stationen oder Onsets sein, die die AL-Kriterien nicht
   erfüllen. Die Erkennung ist kein amtlicher Nachweis.
-- Einzelne Stationen melden zeitweise verspätet: am 19.12.2026 endeten YKC und FCC etwa 1–1,5 Tage
-  früher als die übrigen Stationen; im laufenden Betrieb werden sie dann nicht verwendet. FCC
-  wurde am 29.12.2026 durch die NRCan-Station SNK ersetzt; YKC bleibt als weitere Station im
-  Ring, bis geklärt ist, ob der Ausfall dauerhaft ist.
+- Einzelne Stationen melden zeitweise verspätet: am 19.12.2026 endeten YKC und FCC im
+  BGS-Feed etwa 1–1,5 Tage früher als die übrigen Stationen. BGS YKC lieferte seit 17.12.2026
+  keine neuen Werte und wurde am 29.12.2026 durch NRCan YKC02 ersetzt; BGS FCC endete am
+  28.12.2026 um 20:08 UTC und wurde am 29.12.2026 über NRCan wieder aufgenommen. SNK bleibt
+  über NRCan im Ring. Im laufenden Betrieb werden Stationen ohne aktuelle Werte nicht
+  verwendet; der Index braucht mindestens 3 aktuelle Stationen.
 - Reproduktion: `node --experimental-strip-types scripts/validate-ground-substorm.mts
   --ring-dir /tmp/ring2016 --omni-dir /tmp/omni --year 2016`; Ausgabe
   `public/data/validation-ground-substorm.json` (wird im Tab „Prüfung“ angezeigt).

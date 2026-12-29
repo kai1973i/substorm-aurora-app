@@ -221,10 +221,17 @@ test("Datenschutz: NOAA/USGS-Transfergrundlage und Magnetometer-Abruf sind kennt
   assert.doesNotMatch(notice, /solange\s+der Tab\s+angezeigt wird/);
   assert.equal((notice.match(/auch bei verstecktem Browser-Tab/g) ?? []).length, 4);
 
+  const bgsRow = rowContaining(notice, "<code>imag-data.bgs.ac.uk</code>");
+  assert.match(bgsRow, /fünf Stationen des Breitengrad-Rings/);
+  assert.match(bgsRow, /fünf\s+INTERMAGNET-Stationen des Breitengrad-Rings/);
   const nrcanRow = rowContaining(notice, "<code>www.earthquakescanada.nrcan.gc.ca</code>");
   assert.match(nrcanRow, /Natural Resources Canada \(NRCan\)/);
   assert.match(nrcanRow, /SNK/);
+  assert.match(nrcanRow, /FCC/);
+  assert.match(nrcanRow, /YKC02/);
   assert.match(nrcanRow, /Sanikiluaq/);
+  assert.match(nrcanRow, /Fort Churchill/);
+  assert.match(nrcanRow, /Yellowknife/);
   assert.match(nrcanRow, /Kanada/);
   assert.match(notice, /Art\. 49 Abs\. 1 lit\. b DSGVO/);
   assert.match(notice, /NRCan/);
