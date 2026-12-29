@@ -768,7 +768,7 @@ export default function ValidationTab({
           </span>
         </div>
         <p className="muted">
-          Sieben INTERMAGNET-Stationen in mittleren Breiten ({" "}
+          Sieben INTERMAGNET-Stationen in mittleren Breiten (
           {positiveBayVal.method.stations.join(", ")}), Nachtsektor{" "}
           {positiveBay2026.nightSector} Uhr lokale Zeit, Ereignis ab{" "}
           {positiveBay2026.thresholdNt} nT und mindestens {positiveBay2026.minStations}{" "}
@@ -781,7 +781,7 @@ export default function ValidationTab({
           <div>
             <div className="card-label">{positiveBay2026.label}</div>
             <p className="muted" style={{ margin: "4px 0" }}>
-              {positiveBay2026.days} Tage · {positiveBay2026.alOnsets} AL-Onsets (
+              {positiveBay2026.days} Tage · {fmt(positiveBay2026.alOnsets, 0)} AL-Onsets (
               {fmt(positiveBay2026.alOnsetsPerDay, 2)}/Tag) · gültige Index-Minuten{" "}
               {pct(positiveBay2026.pbiValidShare ?? 0)}
             </p>
@@ -789,7 +789,7 @@ export default function ValidationTab({
           <div>
             <div className="card-label">{positiveBay2025.label}</div>
             <p className="muted" style={{ margin: "4px 0" }}>
-              {positiveBay2025.days} Tage · {positiveBay2025.alOnsets} AL-Onsets (
+              {positiveBay2025.days} Tage · {fmt(positiveBay2025.alOnsets, 0)} AL-Onsets (
               {fmt(positiveBay2025.alOnsetsPerDay, 2)}/Tag) · gültige Index-Minuten{" "}
               {pct(positiveBay2025.pbiValidShare ?? 0)}
             </p>

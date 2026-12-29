@@ -204,7 +204,7 @@ export default function PositiveBayIndex() {
         : POSITIVE_BAY_LONG_WINDOW_MINUTES;
       let data = await fetchPositiveBay(now, windowMinutes);
       if (data.series.length === 0) {
-        throw new Error("Keine Station liefert Daten.");
+        throw new Error("Keine Station liefert Daten");
       }
       // Retry only the failed stations once instead of reloading all stations.
       if (data.failed.length > 0 && data.failed.length < POSITIVE_BAY_STATIONS.length) {
@@ -464,6 +464,7 @@ export default function PositiveBayIndex() {
           <LineChart
             times={cached.chartTimes}
             timeMode="dm"
+            xTicks={4}
             unit="nT"
             height={230}
             ariaLabel="Positivbucht-Index der letzten 24 Stunden (gespeicherter Stand)"
@@ -511,9 +512,13 @@ export default function PositiveBayIndex() {
       : "–";
   const lastEvent = state.lastEvent;
   const lastEventAge =
-    state.indexTime !== null && lastEvent !== null
-      ? Math.max(0, Math.round((state.indexTime - lastEvent) / 60_000))
-      : null;
+    lastEvent !== null ? Math.max(0, Math.round((result.now - lastEvent) / 60_000)) : null;
+  const strongEnough = state.strongStationCountNow >= POSITIVE_BAY_EVENT_MIN_STATIONS;
+  const recentEvent =
+    lastEvent !== null &&
+    state.eventAgeMinutes !== null &&
+    state.eventAgeMinutes >= 0 &&
+    state.eventAgeMinutes <= POSITIVE_BAY_ACTIVE_MINUTES;
   const failed = data.failed;
   const eventById = new Map<number, PositiveBayEventDetail>();
   for (const d of analysis.eventDetails) eventById.set(d.time, d);
@@ -574,7 +579,7 @@ export default function PositiveBayIndex() {
           Stationen im Nachtsektor: {nightNow.map((s) => s.code).join(", ")}. Sie melden
           verspätet oder eine Station liefert gerade keine gültigen Werte.
         </div>
-      ) : state.elevated ? (
+      ) : state.elevated && strongEnough ? (
         <div className="alert warn">
           <strong>Positivbucht aktiv.</strong> Der Index liegt bei {fmtSigned(state.indexNow)} nT
           {state.peakStation ? ` (stärkste Station ${state.peakStation})` : ""} und damit über
@@ -582,13 +587,24 @@ export default function PositiveBayIndex() {
           {state.strongStationCountNow === 1 ? "Station" : "Stationen"} über der Schwelle). Das
           ist eine nachträgliche Bestätigung eines Substurms, keine Vorhersage.
         </div>
-      ) : state.active ? (
+      ) : recentEvent ? (
         <div className="alert warn">
-          <strong>
-            Positivbucht vor {Math.max(0, Math.round(state.eventAgeMinutes ?? 0))} min erkannt.
-          </strong>{" "}
-          Der Index ist auf {fmtSigned(state.indexNow)} nT zurückgegangen. Ein Ereignis gilt{" "}
+          <strong>Positivbucht um {fmtClock(lastEvent)} erkannt.</strong> Der Index liegt bei{" "}
+          {fmtSigned(state.indexNow)} nT ({state.strongStationCountNow}{" "}
+          {state.strongStationCountNow === 1 ? "Station" : "Stationen"} über der Schwelle{" "}
+          {POSITIVE_BAY_THRESHOLD_NT} nT, Stand {fmtClock(state.indexTime)}). Ein Ereignis gilt{" "}
           {POSITIVE_BAY_ACTIVE_MINUTES} min nach dem Überschreiten als aktiv.
+        </div>
+      ) : state.elevated ? (
+        <div className="alert warn">
+          <strong>Index über der Schwelle, aber kein Ereignis.</strong> Der Index liegt bei{" "}
+          {fmtSigned(state.indexNow)} nT
+          {state.peakStation ? ` (stärkste Station ${state.peakStation})` : ""}, aber nur{" "}
+          {state.strongStationCountNow}{" "}
+          {state.strongStationCountNow === 1 ? "Station liegt" : "Stationen liegen"} über{" "}
+          {POSITIVE_BAY_THRESHOLD_NT} nT. Ein Ereignis zählt ab{" "}
+          {POSITIVE_BAY_EVENT_MIN_STATIONS} Stationen. Das ist noch keine Bestätigung eines
+          Substurms.
         </div>
       ) : (
         <div className="alert">
@@ -654,7 +670,10 @@ export default function PositiveBayIndex() {
           <div className="card-label">Gegenprobe: Vorhersagen und Boden-Hinweise</div>
           {daySummary ? (
             <p style={{ marginTop: 4, marginBottom: 6 }} data-pbi-day-summary>
-              <strong>Heute (UTC): {daySummary.total} Ereignisse</strong>
+              <strong>
+                Heute (UTC): {daySummary.total}{" "}
+                {daySummary.total === 1 ? "Ereignis" : "Ereignisse"}
+              </strong>
               {" · "}
               {daySummary.matched} bestätigt Vorhersage
               {" · "}
@@ -749,6 +768,7 @@ export default function PositiveBayIndex() {
         <LineChart
           times={shown.times}
           timeMode="dm"
+          xTicks={4}
           unit="nT"
           height={230}
           ariaLabel="Positivbucht-Index der letzten 24 Stunden"

@@ -5,6 +5,8 @@ import {
   analyzePositiveBay,
   fetchPositiveBay,
   isNightSector,
+  POSITIVE_BAY_ACTIVE_MINUTES,
+  POSITIVE_BAY_EVENT_MIN_STATIONS,
   POSITIVE_BAY_STATIONS,
   POSITIVE_BAY_THRESHOLD_NT,
   positiveBayState,
@@ -99,6 +101,14 @@ export default function PositiveBayOverview({ onOpenDetails }: { onOpenDetails: 
     ).map((s) => s.code);
   const active = state ? state.active : snapshot?.active ?? false;
   const elevated = state ? state.elevated : snapshot?.elevated ?? false;
+  const eventAgeMinutes =
+    state?.eventAgeMinutes ?? snapshot?.eventAgeMinutes ?? null;
+  const recentEvent =
+    active &&
+    eventAgeMinutes !== null &&
+    eventAgeMinutes >= 0 &&
+    eventAgeMinutes <= POSITIVE_BAY_ACTIVE_MINUTES;
+  const elevatedEnough = elevated && strong >= POSITIVE_BAY_EVENT_MIN_STATIONS;
   const staleMinutes =
     indexTime !== null ? Math.max(0, Math.round(((status?.now ?? snapshot?.savedAt ?? indexTime) - indexTime) / 60_000)) : null;
   const stale = staleMinutes === null || staleMinutes > 90;
@@ -122,15 +132,22 @@ export default function PositiveBayOverview({ onOpenDetails }: { onOpenDetails: 
                 {indexNow !== null ? ` · Index zuletzt ${fmtSigned(indexNow)} nT` : ""}
                 {indexTime !== null ? ` (${fmtClock(indexTime)})` : ""}
               </strong>
-            ) : elevated ? (
+            ) : elevatedEnough ? (
               <strong>
                 Positivbucht aktiv · Index {fmtSigned(indexNow)} nT · {strong}{" "}
                 {strong === 1 ? "Station" : "Stationen"} ≥ {POSITIVE_BAY_THRESHOLD_NT} nT
               </strong>
-            ) : active ? (
+            ) : recentEvent ? (
               <strong>
                 Positivbucht vor Kurzem erkannt · Index {fmtSigned(indexNow)} nT · Stand{" "}
                 {fmtClock(indexTime)}
+              </strong>
+            ) : elevated ? (
+              <strong>
+                Index über Schwelle, kein Ereignis · {fmtSigned(indexNow)} nT · nur {strong}{" "}
+                {strong === 1 ? "Station" : "Stationen"} ≥ {POSITIVE_BAY_THRESHOLD_NT} nT
+                {" "}
+                (Ereignis ab {POSITIVE_BAY_EVENT_MIN_STATIONS})
               </strong>
             ) : (
               <strong>
@@ -142,7 +159,9 @@ export default function PositiveBayOverview({ onOpenDetails }: { onOpenDetails: 
           <p className="muted" style={{ margin: "2px 0 0" }}>
             Nachtsektor jetzt:{" "}
             {nightCodes.length > 0 ? nightCodes.join(", ") : "keine Station"}
-            {!hasData ? "" : ` · ${strong} ab ${POSITIVE_BAY_THRESHOLD_NT} nT`}
+            {!hasData
+              ? ""
+              : ` · ${strong} ${strong === 1 ? "Station" : "Stationen"} ab ${POSITIVE_BAY_THRESHOLD_NT} nT`}
             {failed ? " · Aktualisierung fehlgeschlagen" : ""}
             {snapshot && !state ? " · gespeicherter Stand" : ""}
           </p>
