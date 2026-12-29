@@ -2227,9 +2227,10 @@ export default function Home() {
           <h3>Boden-Substurmerkennung: Breitengrad-Ring</h3>
           <ul className="tight">
             <li>
-              Sieben INTERMAGNET-Stationen bei 62,9–68,9° geomagnetischer Breite (Dipol-Näherung,
-              Pol 80,85° N, 72,76° W): CMO (College), YKC (Yellowknife), FCC (Fort Churchill), NAQ
-              (Narsarsuaq), ABK (Abisko), LYC (Lycksele), SOD (Sodankylä). Sie liegen auf einem
+              Sieben Stationen bei 62,9–68,9° geomagnetischer Breite (Dipol-Näherung, Pol 80,85° N,
+              72,76° W): CMO (College), YKC (Yellowknife), SNK (Sanikiluaq), NAQ (Narsarsuaq), ABK
+              (Abisko), LYC (Lycksele), SOD (Sodankylä). Sechs sind INTERMAGNET-Stationen über BGS
+              GIN/HAPI; SNK ist die NRCan-Station Sanikiluaq über NRCan-FDSN. Sie liegen auf einem
               Breitengrad-Gürtel des Polarlichtgürtels und verteilen sich über Längengrade von
               Alaska bis Skandinavien.
             </li>
@@ -2334,12 +2335,13 @@ export default function Home() {
               frei mit Quellenangabe). Die Anzeige zeigt ΔX über 2 h.
             </li>
             <li>
-              Boden-Substurmerkennung: sieben INTERMAGNET-Stationen auf einem Breitengrad-Gürtel
-              bei 63–69° geomagnetischer Breite (College, Yellowknife, Fort Churchill,
-              Narsarsuaq, Abisko, Lycksele, Sodankylä; 1-Minuten-X-Werte, „best-avail“ xyzf, BGS
-              GIN/HAPI). Geprüft gegen AL-Onsets 2016 (Details in VALIDATION.md und im Tab
-              „Prüfung“). Die Daten sind vorläufig; die Boden-Erkennung ist unabhängig von der
-              Wahrscheinlichkeit aus dem Sonnenwind und fließt nicht in das
+              Boden-Substurmerkennung: sieben Stationen auf einem Breitengrad-Gürtel bei
+              63–69° geomagnetischer Breite (College, Yellowknife, Sanikiluaq, Narsarsuaq, Abisko,
+              Lycksele, Sodankylä). Sechs INTERMAGNET-Stationen liefern „best-avail“-1-Minuten-X-Werte
+              (xyzf) über BGS GIN/HAPI; SNK liefert 1-Minuten-X (UFX) als miniSEED über NRCan-FDSN
+              (Netz C2, R0). Geprüft gegen AL-Onsets 2016 mit FCC statt SNK (Details in VALIDATION.md
+              und im Tab „Prüfung“). Die Daten sind vorläufig; die Boden-Erkennung ist unabhängig von
+              der Wahrscheinlichkeit aus dem Sonnenwind und fließt nicht in das
               Wahrscheinlichkeitsmodell ein. Quellenprüfung in VALIDATION.md.
             </li>
             <li>
@@ -2540,17 +2542,18 @@ export default function Home() {
             </li>
             <li>
               <strong>Magnetometer-Anzeige und Boden-Erkennung getrennt vom Modell.</strong> FMI-,
-              USGS- und INTERMAGNET-Daten sind vorläufig. ΔX der drei Netze ist ein lokales Maß für
-              magnetische Unruhe. Die Substurmerkennung vom Boden nutzt einen Ring aus sieben
-              INTERMAGNET-Stationen bei 63–69° geomagnetischer Breite (Alaska bis Skandinavien); die
-              Lücke in Asien, die fehlende Südhalbkugel und verspätete oder fehlende Stationen
-              senken die Trefferquote. Im Testjahr 2016 wurden 47,4 % der AL-Onsets innerhalb von
-              ±15 min erkannt (Korrelation IL–AL 0,74); ein Onset wird erst nach etwa 30 min
-              Bestätigungszeit gemeldet und ist keine Vorhersage. IL ist ein Näherungsindex aus
-              wenigen Stationen, nicht das globale AL. Weder Anzeige noch Boden-Erkennung sind
-              Teil des Wahrscheinlichkeitsmodells (siehe VALIDATION.md). Die INTERMAGNET-Kurven
-              können einige Minuten bis etwa eine Stunde zurückliegen, einzelne Stationen auch
-              länger.
+              USGS-, INTERMAGNET- und NRCan-Daten sind vorläufig. ΔX der drei Netze ist ein lokales
+              Maß für magnetische Unruhe. Die Substurmerkennung vom Boden nutzt einen Ring aus sechs
+              INTERMAGNET-Stationen und der NRCan-Station SNK bei 63–69° geomagnetischer Breite
+              (Alaska bis Skandinavien); die Lücke in Asien, die fehlende Südhalbkugel und
+              verspätete oder fehlende Stationen senken die Trefferquote. Im Testjahr 2016 wurden
+              47,4 % der AL-Onsets innerhalb von ±15 min erkannt (Korrelation IL–AL 0,74; damals
+              mit FCC statt SNK); ein Onset wird erst nach etwa 30 min Bestätigungszeit gemeldet
+              und ist keine Vorhersage. IL ist ein Näherungsindex aus wenigen Stationen, nicht das
+              globale AL. Weder Anzeige noch Boden-Erkennung sind Teil des Wahrscheinlichkeitsmodells
+              (siehe VALIDATION.md). Die INTERMAGNET-Kurven können einige Minuten bis etwa eine
+              Stunde zurückliegen, einzelne Stationen auch länger; SNK liefert in der Regel
+              innerhalb von 1–2 Minuten.
             </li>
             <li>
               <strong>Gegenprobe G1–G5 nur mit Echtzeitdaten und außerhalb des Trainings.</strong>{" "}
@@ -2742,7 +2745,12 @@ export default function Home() {
               <a href="https://intermagnet.org" target="_blank" rel="noreferrer">intermagnet.org</a>
               ; Daten über den BGS-Dienst GIN/HAPI:{" "}
               <a href="https://imag-data.bgs.ac.uk/GIN_V1/hapi" target="_blank" rel="noreferrer">imag-data.bgs.ac.uk</a>
-              . Open-Meteo:{" "}
+              . Natural Resources Canada (NRCan): Geomagnetism Canada, Station Sanikiluaq (SNK)
+              über den{" "}
+              <a href="https://www.earthquakescanada.nrcan.gc.ca/fdsnws/" target="_blank" rel="noreferrer">
+                FDSN-Dienst
+              </a>{" "}
+              (Quellenangabe erforderlich, nicht für kommerzielle Nutzung). Open-Meteo:{" "}
               <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">open-meteo.com</a>
               (CC BY 4.0).
             </li>
@@ -2804,7 +2812,12 @@ export default function Home() {
               <a href="https://imag-data.bgs.ac.uk/GIN_V1/hapi" target="_blank" rel="noreferrer">
                 GIN/HAPI
               </a>{" "}
-              (Daten der Observatorien, Quellenangabe erforderlich). Open-Meteo:{" "}
+              (Daten der Observatorien, Quellenangabe erforderlich). Natural Resources Canada
+              (NRCan), FDSN-Dienst:{" "}
+              <a href="https://www.earthquakescanada.nrcan.gc.ca/fdsnws/" target="_blank" rel="noreferrer">
+                earthquakescanada.nrcan.gc.ca
+              </a>{" "}
+              (Station SNK, Quellenangabe erforderlich). Open-Meteo:{" "}
               <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
                 open-meteo.com
               </a>{" "}
@@ -2840,7 +2853,7 @@ export default function Home() {
           Aktivitätsprognose |AL| (30/60 min) in den Details · kompakte Aktivitätsampel in der
           Übersicht · Zeiten in UTC, optional zusätzlich Ortszeit in Kopfzeile und
           Stand-Anzeigen · Datenquellen NASA
-          OMNI, NOAA SWPC, FMI, USGS, INTERMAGNET,
+          OMNI, NOAA SWPC, FMI, USGS, INTERMAGNET, NRCan,
           Open-Meteo, GeoNames (Ortssuche), UK Polar Data Centre (IMAGE) und SuperMAG (Labels der
           Onset-Modelle). Kein operationeller Warndienst.{" "}
           {live

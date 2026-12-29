@@ -898,8 +898,10 @@ export default function ValidationTab({
           <span className="muted">Testjahr {groundVal.year}</span>
         </div>
         <p className="muted">
-          Sieben INTERMAGNET-Magnetometer bei 63–69° geomagnetischer Breite (Alaska, Kanada,
-          Grönland, Skandinavien). IL ist die untere Einhüllende von ΔX über die Stationen
+          Sieben Magnetometer bei 63–69° geomagnetischer Breite (Alaska, Kanada, Grönland,
+          Skandinavien). Der Live-Ring nutzt sechs INTERMAGNET-Stationen (BGS GIN/HAPI) und die
+          NRCan-Station SNK (FDSN) statt FCC; die Kennzahlen beziehen sich auf das Testjahr{" "}
+          {groundVal.year} mit FCC. IL ist die untere Einhüllende von ΔX über die Stationen
           (mindestens {groundVal.method.minStations} Stationen); Onsets folgen denselben Regeln
           wie für AL (Newell &amp; Gjerloev 2011). Verglichen mit den AL-Onsets aus OMNI im Jahr{" "}
           {groundVal.year}; ein Treffer liegt vor, wenn ein Boden-Onset innerhalb von ±
@@ -950,7 +952,7 @@ export default function ValidationTab({
           </table>
         </div>
         <p className="muted" style={{ marginTop: 8 }}>
-          Stationen:{" "}
+          Stationen im Test {groundVal.year}:{" "}
           {groundVal.stations
             .map((s) => `${s.code} (${fmt(s.geomagLatitude, 1)}°, ${pct(s.validFraction, 0)} gültig)`)
             .join(", ")}

@@ -255,9 +255,11 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
    Y-Beschriftung hat mehr Abstand zum Rand und die Zeitachse zeigt drei statt vier
    Beschriftungen.
 3. **Live-Magnetometer** (clientseitig, drei Netze plus Boden-Erkennung):
-   - **Substurmerkennung vom Boden** mit einem Ring aus sieben INTERMAGNET-Stationen auf einem
-     Breitengrad-Gürtel bei 63–69° geomagnetischer Breite (College, Yellowknife, Fort Churchill,
-     Narsarsuaq, Abisko, Lycksele, Sodankylä; BGS GIN/HAPI, 1-Minuten-X). Index IL = untere
+   - **Substurmerkennung vom Boden** mit einem Ring aus sieben Stationen auf einem
+     Breitengrad-Gürtel bei 63–69° geomagnetischer Breite (College, Yellowknife, Sanikiluaq,
+     Narsarsuaq, Abisko, Lycksele, Sodankylä). Sechs INTERMAGNET-Stationen liefern 1-Minuten-X
+     über BGS GIN/HAPI; SNK (Sanikiluaq) liefert 1-Minuten-X (UFX) als miniSEED über NRCan-FDSN
+     (Netz C2, R0). Index IL = untere
      Einhüllende von ΔX (Referenz: Median von [t − 120, t − 60] min); Onsets nach Newell &
      Gjerloev (2011), wie für AL. Anzeige von IL-Kurve (3 h), Onsets, Status und Stationen.
      Test 2016 gegen AL-Onsets: 47,4 % innerhalb ±15 min erkannt, Korrelation IL–AL 0,74
@@ -684,12 +686,23 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   Browser, bildet ΔX und die 10-Minuten-Änderung. Anzeige in
   `src/components/LiveMagnetometers.tsx` (Aktualisierung alle 2 Minuten). Die Daten sind
   vorläufig und fließen nicht in das Prognosemodell ein.
-- `src/lib/ground-substorm.ts`: Boden-Substurmerkennung mit einem Ring aus sieben
-  INTERMAGNET-Stationen bei 62,9–68,9° geomagnetischer Breite (BGS GIN/HAPI, xyzf). Bildet den
-  Index IL (untere Einhüllende von ΔX) und erkennt Onsets mit den Newell-&-Gjerloev-Regeln.
-  Komponente `src/components/GroundSubstorm.tsx` (Live, Aktualisierung alle 2 Minuten); Prüfung
-  in `scripts/validate-ground-substorm.mts` → `public/data/validation-ground-substorm.json`,
-  angezeigt im Tab „Prüfung“.
+- `src/lib/ground-substorm.ts` (Core aus dem Daten-Repo, unverändert): Analyse der
+  Boden-Substurmerkennung für den Ring aus sieben Stationen bei 62,9–68,9° geomagnetischer
+  Breite (Index IL als untere Einhüllende von ΔX, Onsets nach Newell & Gjerloev). Die
+  historische Prüfung 2016 nutzt den Ring mit FCC über BGS GIN/HAPI; Ergebnisse in
+  `public/data/validation-ground-substorm.json`, angezeigt im Tab „Prüfung“. Diese Datei
+  gehört zum Daten-Snapshot und wird bei einer Synchronisation aus dem Daten-Repo ersetzt.
+- `src/lib/ground-ring.ts` (PWA-eigen, nicht im Daten-Snapshot): Live-Anbindung des Rings mit
+  sechs INTERMAGNET-Stationen (BGS GIN/HAPI, xyzf) und SNK (Sanikiluaq, Kanada) über Natural
+  Resources Canada (NRCan-FDSN, C2 R0 UFX, 1-Minuten-X als miniSEED). SNK ersetzt FCC, das
+  über BGS GIN/HAPI nur noch verspätet oder tagelang ohne aktuelle Werte lieferte. Nutzt die
+  Analyse aus `src/lib/ground-substorm.ts`; Komponente `src/components/GroundSubstorm.tsx`
+  (Live, Aktualisierung alle 2 Minuten). Der NRCan-Abruf wird bei HTTP 503 oder
+  Netzwerkfehler bis zu zweimal (800 ms und 1,6 s) wiederholt. Weil die Datei nicht im
+  Snapshot steht, überschreibt ein Daten-Update die SNK-Anbindung nicht.
+- `src/lib/miniseed.ts` (PWA-eigen, nicht im Daten-Snapshot): kleiner miniSEED-2.x-Parser für
+  NRCan-FDSN (Blockette 1000; int16/int24/int32/float32/float64; Steim wird mit klarer
+  Fehlermeldung abgelehnt).
 - `src/lib/positive-bay.ts`: Positivbucht-Index aus sieben INTERMAGNET-Stationen in mittleren
   Breiten (BGS GIN/HAPI, xyzf). Bildet ΔX gegen den Median von [t − 120, t − 60] min und das
   größte ΔX im Nachtsektor (20–04 Uhr Ortszeit); Ereignisse ab 15 nT mit 30 min Sperrzeit und
@@ -702,7 +715,7 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   Ereignisse der letzten 7 Tage und den zuletzt gültigen Stand lokal (`substorm-positive-bay-v1`).
   `src/lib/positive-bay-hints.ts` sammelt die Hinweise: archivierte Onset-Prognosen
   (`onset_history.json`, 5-%-Alarmschwelle) und Onsets des Boden-Rings
-  (`src/lib/ground-substorm.ts`); kein neuer Dienst. Die Datei
+  (`src/lib/ground-ring.ts`); kein neuer Dienst. Die Datei
   `public/data/validation-positive-bay.json` mit Schwellentabelle und Varianten wird im Tab
   „Prüfung“ angezeigt und von `scripts/validate-positive-bay.mts` erzeugt.
 - `src/components/LocalVisibility.tsx`, `src/components/useLocalConditions.ts` und
@@ -1154,10 +1167,11 @@ aufgerufen.
   Die Stürme liegen außerhalb des Trainingszeitraums; ARV, Korrelation und die
   Wahrscheinlichkeitskennzahlen sind deshalb eine Gegenprobe, keine neue Validierung. Bei G1
   und G2 ist die AL-Schwankung im Fenster klein; ARV und Korrelation streuen dadurch stärker.
-- Die Live-Magnetometer (FMI, USGS, INTERMAGNET) sind vorläufig und zeigen die lokale
-  magnetische Unruhe (ΔX); sie sind nicht im Wahrscheinlichkeitsmodell. Die Boden-Erkennung
-  nutzt einen Ring aus sieben INTERMAGNET-Stationen bei 63–69° geomagnetischer Breite (Alaska
-  bis Skandinavien). Im Testjahr 2016 erkannte sie 47,4 % der AL-Onsets innerhalb von ±15 min
+- Die Live-Magnetometer (FMI, USGS, INTERMAGNET) und NRCan-Daten sind vorläufig und zeigen die
+  lokale magnetische Unruhe (ΔX); sie sind nicht im Wahrscheinlichkeitsmodell. Die
+  Boden-Erkennung nutzt einen Ring aus sechs INTERMAGNET-Stationen und der NRCan-Station SNK bei
+  63–69° geomagnetischer Breite (Alaska bis Skandinavien). Im Testjahr 2016 (mit FCC statt SNK)
+  erkannte sie 47,4 % der AL-Onsets innerhalb von ±15 min
   (Korrelation IL–AL 0,74, Median-Zeitversatz 0 min); 65,8 % der Boden-Onsets passten zu einem
   AL-Onset. Die Trefferquote ist begrenzt, weil Asien und die Südhalbkugel fehlen, nur wenige
   Stationen verfügbar sind und einzelne Stationen verspätet oder gar nicht melden. IL ist ein

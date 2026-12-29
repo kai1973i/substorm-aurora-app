@@ -2,7 +2,8 @@
  * Privacy notice for the app (GDPR / DSGVO). Content only; the tab panel wrapper lives in
  * page.tsx. Keep this in sync with the network requests and localStorage keys in
  * useLocalConditions.ts, OutdoorControls.tsx, alert-settings.ts, activity-hint.ts, live.ts,
- * magnetometer.ts, ground-substorm.ts, positive-bay.ts, positive-bay-hints.ts,
+ * magnetometer.ts, ground-substorm.ts, ground-ring.ts, positive-bay.ts,
+ * positive-bay-hints.ts,
  * positive-bay-store.ts, ActivityHistoryCard.tsx, OnsetLiveSection.tsx,
  * substorm-activity-archive.ts, substorm-onset-archive.ts, PwaUpdateNotice.tsx and
  * PlaceSearch.tsx. tests/privacy-consistency.test.ts guards this file against drift.
@@ -467,12 +468,13 @@ export default function PrivacyNotice() {
                   <code>imag-data.bgs.ac.uk</code>
                 </td>
                 <td>
-                  Im Untertab „Live-Magnetometer“ (Breitengrad-Ring und Stationen in
-                  Nordeuropa/Svalbard) sowie im Bereich „Daten &amp; Modelle“
+                  Im Untertab „Live-Magnetometer“ (sechs Stationen des Breitengrad-Rings und
+                  Stationen in Nordeuropa/Svalbard) sowie im Bereich „Daten &amp; Modelle“
                   (Positivbucht-Index, sieben Stationen in Europa, Nordamerika, Japan, Australien
-                  und Honolulu; bei Positivbucht-Ereignissen zusätzlich die sieben Stationen des
-                  Breitengrad-Rings für den Boden-Hinweis); beim Öffnen und danach alle 2
-                  Minuten, solange der Bereich gewählt ist (auch bei verstecktem Browser-Tab)
+                  und Honolulu; bei Positivbucht-Ereignissen zusätzlich die sechs
+                  INTERMAGNET-Stationen des Breitengrad-Rings für den Boden-Hinweis); beim Öffnen
+                  und danach alle 2 Minuten, solange der Bereich gewählt ist
+                  (auch bei verstecktem Browser-Tab)
                 </td>
                 <td>
                   Messwerte fester Stationen und Zeitraum; technisch: IP-Adresse, Zeit und
@@ -487,6 +489,36 @@ export default function PrivacyNotice() {
                     rel="noreferrer"
                   >
                     BGS Privacy Policy
+                  </a>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Natural Resources Canada (NRCan)</strong>
+                  <br />
+                  Geomagnetism Canada / FDSN
+                  <br />
+                  <code>www.earthquakescanada.nrcan.gc.ca</code>
+                </td>
+                <td>
+                  Im Untertab „Live-Magnetometer“ für die Station SNK des Breitengrad-Rings und im
+                  Bereich „Daten &amp; Modelle“ für den Boden-Hinweis der Positivbucht; beim Öffnen
+                  und danach alle 2 Minuten, solange der Bereich gewählt ist
+                  (auch bei verstecktem Browser-Tab)
+                </td>
+                <td>
+                  Messwerte der Station Sanikiluaq (1-Minuten-X-Werte als miniSEED) und Zeitraum;
+                  technisch: IP-Adresse, Zeit und Browserangaben. Keine Nutzerkoordinaten.
+                </td>
+                <td>
+                  Kanada
+                  <br />
+                  <a
+                    href="https://www.canada.ca/en/transparency/privacy.html"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Government of Canada Privacy
                   </a>
                 </td>
               </tr>
@@ -534,13 +566,16 @@ export default function PrivacyNotice() {
           </li>
           <li>
             <strong>Drittländer:</strong> Daten gehen an Anbieter in den USA (GitHub, NOAA, USGS),
-            in die Schweiz (Open-Meteo) und ins Vereinigte Königreich (BGS). Für die Schweiz und
-            das Vereinigte Königreich bestehen Angemessenheitsbeschlüsse der EU-Kommission.
-            GitHub ist nach dem EU-US Data Privacy Framework zertifiziert und nennt ergänzend
-            Standardvertragsklauseln. Für NOAA (NWS) und USGS besteht kein
+            in die Schweiz (Open-Meteo), ins Vereinigte Königreich (BGS) und nach Kanada (NRCan).
+            Für die Schweiz und das Vereinigte Königreich bestehen Angemessenheitsbeschlüsse der
+            EU-Kommission. Der Angemessenheitsbeschluss für Kanada gilt für Organisationen unter
+            PIPEDA, nicht ohne Weiteres für die Behörde NRCan; die Übermittlung an NRCan stützt
+            sich daher auf Art. 49 Abs. 1 lit. b DSGVO (Abruf der von Ihnen angeforderten
+            öffentlichen Messwerte). GitHub ist nach dem EU-US Data Privacy Framework zertifiziert
+            und nennt ergänzend Standardvertragsklauseln. Für NOAA (NWS) und USGS besteht kein
             Angemessenheitsbeschluss der EU-Kommission und keine DPF-Zertifizierung. Die
-            Übermittlung stützt sich auf Art. 49 Abs. 1 lit. b DSGVO (Abruf der von Ihnen
-            angeforderten öffentlichen Messwerte). Dabei können US-Behörden technisch auf
+            Übermittlung an NOAA und USGS stützt sich auf Art. 49 Abs. 1 lit. b DSGVO (Abruf der
+            von Ihnen angeforderten öffentlichen Messwerte). Dabei können US-Behörden technisch auf
             Verbindungsdaten zugreifen; EU-Datenschutzrechte und Rechtsbehelfe sind insoweit
             nicht vollständig gewährleistet. Die weiteren Einzelheiten und Aufbewahrungsfristen
             stehen in den verlinkten Datenschutzerklärungen der Anbieter.

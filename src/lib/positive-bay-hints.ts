@@ -19,7 +19,7 @@ import {
   analyzeRing,
   fetchGroundRing,
   RING_MIN_STATIONS,
-} from "./ground-substorm.ts";
+} from "./ground-ring.ts";
 import type { PositiveBayHint } from "./positive-bay.ts";
 import {
   ONSET_ARCHIVE_DEFAULT_URL,

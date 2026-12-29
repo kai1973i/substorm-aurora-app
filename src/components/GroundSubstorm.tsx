@@ -15,7 +15,7 @@ import {
   type GroundRingData,
   type RingAnalysis,
   type RingState,
-} from "@/lib/ground-substorm";
+} from "@/lib/ground-ring";
 
 interface GroundValidation {
   year: number;
@@ -186,9 +186,10 @@ export default function GroundSubstorm() {
         <div>
           <h3>Substurmerkennung vom Boden: Breitengrad-Ring</h3>
           <p className="muted" style={{ margin: 0 }}>
-            Sieben INTERMAGNET-Stationen auf einem Breitengrad-Gürtel bei 63–69° geomagnetischer
-            Breite, von Alaska über Kanada und Grönland bis Skandinavien. Die untere Einhüllende
-            der horizontalen Störungen (IL) zeigt negative Buchten des Polarlicht-Elektrojets.
+            Sieben Magnetometer-Stationen auf einem Breitengrad-Gürtel bei 63–69° geomagnetischer
+            Breite, von Alaska über Kanada und Grönland bis Skandinavien: sechs INTERMAGNET-Stationen
+            über BGS GIN/HAPI und die NRCan-Station SNK in Sanikiluaq. Die untere Einhüllende der
+            horizontalen Störungen (IL) zeigt negative Buchten des Polarlicht-Elektrojets.
           </p>
         </div>
         <button
@@ -318,7 +319,9 @@ export default function GroundSubstorm() {
                 <td>
                   <strong>{r.meta.code}</strong>{" "}
                   <span className="muted">
-                    {r.meta.name} · {fmtNumber(r.meta.latitude, 2)}°N{" "}
+                    {r.meta.name}
+                    {r.meta.source === "nrcan" ? " · NRCan" : ""} ·{" "}
+                    {fmtNumber(r.meta.latitude, 2)}°N{" "}
                     {fmtNumber(Math.abs(r.meta.longitude), 2)}°{r.meta.longitude >= 0 ? "E" : "W"}
                   </span>
                 </td>
@@ -342,8 +345,10 @@ export default function GroundSubstorm() {
       <p className="muted" style={{ marginTop: 8 }}>
         ΔX = X (Nordkomponente) minus Median der 2 Stunden [−120, −60] min vor dem jeweiligen
         Zeitpunkt. IL = Minimum über alle Stationen mit gültigem ΔX (mindestens{" "}
-        {RING_MIN_STATIONS} Stationen). Daten: INTERMAGNET „best-avail“ 1-min-Werte (xyzf) über
-        den BGS-Dienst GIN/HAPI, Quellenangabe der Observatorien erforderlich, vorläufig. Im
+        {RING_MIN_STATIONS} Stationen). Daten: sechs INTERMAGNET-Stationen, „best-avail“ 1-min-Werte
+        (xyzf) über den BGS-Dienst GIN/HAPI, Quellenangabe der Observatorien erforderlich; SNK
+        (Sanikiluaq) über Natural Resources Canada (NRCan-FDSN, C2 R0 UFX, 1-min-X, miniSEED),
+        Quellenangabe erforderlich, vorläufig. Im
         Vergleichsjahr {groundVal.year} wurden {fmtPct(groundVal.hitRate)} der AL-Onsets innerhalb
         von ±{groundVal.method.matchWindowMin} min erkannt
         ({groundVal.matchedAlOnsets}/{groundVal.alOnsetsEvaluable}), die Korrelation von IL und AL

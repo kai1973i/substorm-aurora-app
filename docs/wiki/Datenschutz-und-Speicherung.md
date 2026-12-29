@@ -64,6 +64,10 @@ Orts. Anbieter und Zwecke stehen unter [Datenquellen-und-Aktualisierung](Datenqu
 - **Open-Meteo:** Schweiz; Angemessenheitsbeschluss der EU-Kommission.
 - **INTERMAGNET über BGS:** Vereinigtes Königreich; Angemessenheitsbeschluss der
   EU-Kommission.
+- **Natural Resources Canada (NRCan):** Kanada; der Angemessenheitsbeschluss der EU-Kommission
+  für Kanada gilt für Organisationen unter PIPEDA, nicht ohne Weiteres für die Behörde NRCan.
+  Die Übermittlung stützt sich daher auf Art. 49 Abs. 1 lit. b DSGVO (Abruf der von Ihnen
+  angeforderten öffentlichen Messwerte).
 - **NOAA (NWS) und USGS:** USA; kein Angemessenheitsbeschluss der EU-Kommission und keine
   DPF-Zertifizierung. Die Übermittlung stützt sich auf Art. 49 Abs. 1 lit. b DSGVO (Abruf
   der von Ihnen angeforderten öffentlichen Messwerte). US-Behörden können technisch auf

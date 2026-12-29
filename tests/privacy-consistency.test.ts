@@ -151,6 +151,7 @@ test("Datenschutz: alle externen Netzwerk-Hosts der App stehen in der Erklärung
     "src/lib/live.ts",
     "src/lib/magnetometer.ts",
     "src/lib/ground-substorm.ts",
+    "src/lib/ground-ring.ts",
     "src/lib/positive-bay.ts",
     "src/lib/data-links.ts",
     "src/lib/substorm-activity-archive.ts",
@@ -180,6 +181,7 @@ test("Datenschutz: alle externen Netzwerk-Hosts der App stehen in der Erklärung
     "opendata.fmi.fi",
     "geomag.usgs.gov",
     "imag-data.bgs.ac.uk",
+    "www.earthquakescanada.nrcan.gc.ca",
   ]);
   const found = new Set<string>();
   for (const file of networkSources) {
@@ -217,5 +219,13 @@ test("Datenschutz: NOAA/USGS-Transfergrundlage und Magnetometer-Abruf sind kennt
   assert.match(section, /nicht vollständig gewährleistet/);
 
   assert.doesNotMatch(notice, /solange\s+der Tab\s+angezeigt wird/);
-  assert.equal((notice.match(/auch bei verstecktem Browser-Tab/g) ?? []).length, 3);
+  assert.equal((notice.match(/auch bei verstecktem Browser-Tab/g) ?? []).length, 4);
+
+  const nrcanRow = rowContaining(notice, "<code>www.earthquakescanada.nrcan.gc.ca</code>");
+  assert.match(nrcanRow, /Natural Resources Canada \(NRCan\)/);
+  assert.match(nrcanRow, /SNK/);
+  assert.match(nrcanRow, /Sanikiluaq/);
+  assert.match(nrcanRow, /Kanada/);
+  assert.match(notice, /Art\. 49 Abs\. 1 lit\. b DSGVO/);
+  assert.match(notice, /NRCan/);
 });
