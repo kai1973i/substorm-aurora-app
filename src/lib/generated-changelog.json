@@ -1,5 +1,19 @@
 [
   {
+    "version": "9.0.1",
+    "date": "2026-12-29",
+    "build": "7a5a88e",
+    "changes": [
+      "Positivbucht-Index: Status, Kurve und Texte korrigieren."
+    ],
+    "notes": [
+      {
+        "text": "Positivbucht-Index: Status, Kurve und Texte korrigieren.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "9.0.0",
     "date": "2026-12-29",
     "build": "c4e2931",
@@ -265,21 +279,6 @@
       {
         "text": "GitHub-Pages-Deploy an die Verifikation binden.",
         "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "4.2.4",
-    "date": "2026-12-27",
-    "build": "852d39a",
-    "changes": [
-      "KI-Transparenz für Prognosemodelle und Entwicklung ergänzen Ein neuer Abschnitt in der Methodik, im README und im Wiki nennt die gelernten Prognosemodelle, grenzt sie von Physik- und Erfahrungsmodellen ab und weist auf die Entwicklung mit Hilfe eines Code-Agenten hin. Die Verantwortung bleibt beim Betreiber; zur Laufzeit wird kein KI-Dienst aufgerufen."
-    ],
-    "notes": [
-      {
-        "text": "KI-Transparenz für Prognosemodelle und Entwicklung ergänzen Ein neuer Abschnitt in der Methodik, im README und im Wiki nennt die gelernten Prognosemodelle, grenzt sie von Physik- und Erfahrungsmodellen ab und weist auf die Entwicklung mit Hilfe eines Code-Agenten hin. Die Verantwortung bleibt beim Betreiber; zur Laufzeit wird kein KI-Dienst aufgerufen.",
-        "category": "verbessert",
-        "link": "?tab=live&sub=daten#aktivitaetsprognose"
       }
     ]
   }
