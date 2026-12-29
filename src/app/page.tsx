@@ -1388,7 +1388,8 @@ export default function Home() {
                       stehen hier als Details. Die Modelle werden nicht gemischt. Der
                       Positivbucht-Index aus sechs INTERMAGNET-Stationen steht unten als
                       unabhängige Gegenprobe bereit: Er zeigt nachträglich, ob ein Substurm am
-                      Boden sichtbar war, und fließt in kein Modell ein.
+                      Boden sichtbar war, prüft je Ereignis einen Hinweis der App in den 30
+                      Minuten davor und fließt in kein Modell ein.
                     </p>
                   </div>
                 </div>

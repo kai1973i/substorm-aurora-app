@@ -297,7 +297,10 @@ export default function PrivacyNotice() {
                   Nur wenn Sie in „Daten &amp; Modelle“ die Details „Zweites Modell (v5)“
                   öffnen; danach bei jeder Aktualisierung (ca. alle 5 Minuten), solange die
                   Details offen sind: dann lädt die App das öffentliche Onset-Archiv{" "}
-                  <code>onset_history.json</code>. Außerdem beim Öffnen von „Daten &amp; Modelle“
+                  <code>onset_history.json</code>. Die Positivbucht-Kachel in „Daten &amp; Modelle“
+                  lädt dasselbe Onset-Archiv zusätzlich, sobald heute ein Positivbucht-Ereignis
+                  vorliegt; dann ruft sie es bei Bedarf erneut ab (höchstens alle 5 Minuten).
+                  Außerdem beim Öffnen von „Daten &amp; Modelle“
                   (Aktivitätskachel und Aktivitätsverlauf): dann lädt die App das öffentliche
                   Aktivitätsarchiv                   <code>activity_history.json</code>. Beim Öffnen der Prüfansicht sowie beim
                   Öffnen der v5-Details lädt die App die täglichen Prüfdateien{" "}
@@ -447,8 +450,9 @@ export default function PrivacyNotice() {
                   Im Untertab „Live-Magnetometer“ (Breitengrad-Ring und Stationen in
                   Nordeuropa/Svalbard) sowie im Bereich „Daten &amp; Modelle“
                   (Positivbucht-Index, sechs Stationen in Europa, Nordamerika, Japan und
-                  Australien); beim Öffnen und danach alle 2 Minuten, solange der Bereich
-                  gewählt ist (auch bei verstecktem Browser-Tab)
+                  Australien; bei Positivbucht-Ereignissen zusätzlich die sieben Stationen des
+                  Breitengrad-Rings für den Boden-Hinweis); beim Öffnen und danach alle 2
+                  Minuten, solange der Bereich gewählt ist (auch bei verstecktem Browser-Tab)
                 </td>
                 <td>
                   Messwerte fester Stationen und Zeitraum; technisch: IP-Adresse, Zeit und

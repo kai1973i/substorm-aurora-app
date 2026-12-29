@@ -1,22 +1,38 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import LineChart from "@/components/LineChart";
 import MaterialIcon from "@/components/MaterialIcon";
 import {
   analyzePositiveBay,
+  checkPositiveBayEvents,
   fetchPositiveBay,
   isNightSector,
   POSITIVE_BAY_ACTIVE_MINUTES,
   POSITIVE_BAY_DISPLAY_MINUTES,
+  POSITIVE_BAY_HINT_FINALIZE_MINUTES,
+  POSITIVE_BAY_HINT_LOOKBACK_MINUTES,
   POSITIVE_BAY_STATIONS,
   POSITIVE_BAY_THRESHOLD_NT,
   POSITIVE_BAY_VALIDATION,
+  POSITIVE_BAY_WINDOW_MINUTES,
+  positiveBayHintsInWindow,
   positiveBayState,
+  summarizePositiveBayDay,
+  utcDayKey,
+  utcDayStartMs,
   type PositiveBayAnalysis,
   type PositiveBayData,
+  type PositiveBayHint,
   type PositiveBayState,
 } from "@/lib/positive-bay";
+import {
+  loadGroundHints,
+  loadOnsetForecastHints,
+  positiveBayDayWindowMinutes,
+} from "@/lib/positive-bay-hints";
+import { ONSET_ARCHIVE_SERIES } from "@/lib/substorm-onset-archive";
+import { ONSET_HOLDOUT, type OnsetHoldoutHorizon } from "@/lib/substorm-onset-holdout";
 
 interface Result {
   data: PositiveBayData;
@@ -27,7 +43,33 @@ interface Result {
 
 const REFRESH_MS = 120_000;
 const STALE_MINUTES = 90;
+const MINUTE_MS = 60_000;
 const VALIDATION = POSITIVE_BAY_VALIDATION.mayOct2026;
+/** 5 % alarm-budget threshold per archive series (same values as the Onset card). */
+const ONSET_THRESHOLDS = ONSET_ARCHIVE_SERIES.map(
+  ({ model, horizon }) =>
+    ONSET_HOLDOUT.models[model][String(horizon) as OnsetHoldoutHorizon].thresholds.alarm_budget_5pct,
+);
+
+interface HintsState {
+  onsetOk: boolean;
+  onsetError: string | null;
+  onsetHints: PositiveBayHint[];
+  groundOk: boolean;
+  groundError: string | null;
+  groundHints: PositiveBayHint[];
+  groundCoverEndMs: number | null;
+}
+
+const EMPTY_HINTS: HintsState = {
+  onsetOk: false,
+  onsetError: null,
+  onsetHints: [],
+  groundOk: false,
+  groundError: null,
+  groundHints: [],
+  groundCoverEndMs: null,
+};
 
 function fmtClock(ms: number | null): string {
   if (ms === null || !Number.isFinite(ms)) return "–";
@@ -82,22 +124,118 @@ function fmtCoords(lat: number, lon: number): string {
   )}° ${lon >= 0 ? "O" : "W"}`;
 }
 
+function fmtHint(hint: PositiveBayHint): string {
+  if (hint.kind === "onset") {
+    return `Onset-Prognose ${fmtClock(hint.time)}${hint.detail ? ` (${hint.detail})` : ""}`;
+  }
+  return `Boden-Onset ${fmtClock(hint.time)}`;
+}
+
 export default function PositiveBayIndex() {
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dayEvents, setDayEvents] = useState<number[]>([]);
+  const [hints, setHints] = useState<HintsState>(EMPTY_HINTS);
+  const dayKeyRef = useRef<string | null>(null);
+  const dayEventsRef = useRef<number[]>([]);
+  const dayLoadedRef = useRef(false);
+  const hintsRef = useRef<HintsState>(EMPTY_HINTS);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (fullDay = false) => {
     setLoading(true);
     setError(null);
     try {
       const now = Date.now();
-      const data = await fetchPositiveBay(now);
+      const today = utcDayKey(now);
+      const todayStart = utcDayStartMs(now);
+      const dayChanged = dayKeyRef.current !== today;
+      if (dayChanged) {
+        dayKeyRef.current = today;
+        dayEventsRef.current = [];
+        dayLoadedRef.current = false;
+        hintsRef.current = { ...EMPTY_HINTS };
+        setDayEvents([]);
+        setHints(hintsRef.current);
+      }
+
+      const loadDay = fullDay || dayChanged || !dayLoadedRef.current;
+      const dayMinutes = positiveBayDayWindowMinutes(now);
+      const data = await fetchPositiveBay(
+        now,
+        loadDay ? dayMinutes : POSITIVE_BAY_WINDOW_MINUTES,
+      );
       if (data.series.length === 0) {
         throw new Error("Keine Station liefert Daten.");
       }
-      const analysis = analyzePositiveBay(data.series, now);
+      const analysis = analyzePositiveBay(data.series, now, POSITIVE_BAY_WINDOW_MINUTES);
       setResult({ data, analysis, state: positiveBayState(analysis, now), now });
+
+      const merge = (events: number[]) => {
+        const known = new Set(dayEventsRef.current);
+        let changed = false;
+        for (const t of events) {
+          if (t >= todayStart && !known.has(t)) {
+            known.add(t);
+            changed = true;
+          }
+        }
+        if (changed) {
+          const merged = [...known].sort((a, b) => a - b);
+          dayEventsRef.current = merged;
+          setDayEvents(merged);
+        }
+      };
+      merge(analysis.events);
+      if (loadDay) {
+        const dayAnalysis = analyzePositiveBay(data.series, now, dayMinutes);
+        merge(dayAnalysis.events);
+        dayLoadedRef.current = true;
+      }
+
+      // Check today's events while any result is still open. A found hint is final;
+      // otherwise both sources and 30 minutes of age are required.
+      const current = hintsRef.current;
+      const lagMs = POSITIVE_BAY_HINT_FINALIZE_MINUTES * MINUTE_MS;
+      const covered = (t: number) =>
+        current.onsetOk &&
+        current.groundOk &&
+        current.groundCoverEndMs !== null &&
+        now >= t + lagMs &&
+        current.groundCoverEndMs >= t + lagMs;
+      const matched = (t: number) =>
+        positiveBayHintsInWindow(t, current.onsetHints).length > 0 ||
+        positiveBayHintsInWindow(t, current.groundHints).length > 0;
+      if (dayEventsRef.current.some((t) => !matched(t) && !covered(t))) {
+        const [onsetResult, groundResult] = await Promise.all([
+          loadOnsetForecastHints(ONSET_THRESHOLDS, now),
+          loadGroundHints(now, current.groundOk ? POSITIVE_BAY_WINDOW_MINUTES : dayMinutes),
+        ]);
+        const next: HintsState = {
+          ...current,
+          onsetOk: onsetResult.ok,
+          onsetError: onsetResult.error,
+          onsetHints: onsetResult.ok ? onsetResult.hints : current.onsetHints,
+        };
+        if (groundResult.ok) {
+          const ground = new Map<number, PositiveBayHint>();
+          for (const hint of current.groundHints) ground.set(hint.time, hint);
+          for (const hint of groundResult.hints) ground.set(hint.time, hint);
+          next.groundOk = true;
+          next.groundError = null;
+          next.groundHints = [...ground.values()].sort((a, b) => a.time - b.time);
+          if (groundResult.endMs !== null) {
+            next.groundCoverEndMs = Math.max(
+              current.groundCoverEndMs ?? groundResult.endMs,
+              groundResult.endMs,
+            );
+          }
+        } else {
+          next.groundError = groundResult.error;
+        }
+        hintsRef.current = next;
+        setHints(next);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unbekannter Fehler");
     } finally {
@@ -106,9 +244,9 @@ export default function PositiveBayIndex() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void load(true);
     const timer = window.setInterval(() => {
-      void load();
+      void load(false);
     }, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [load]);
@@ -147,6 +285,21 @@ export default function PositiveBayIndex() {
       };
     });
   }, [result]);
+
+  const checks = useMemo(() => {
+    if (!result) return [];
+    return checkPositiveBayEvents(dayEvents, [...hints.onsetHints, ...hints.groundHints], {
+      nowMs: result.now,
+      onsetChecked: hints.onsetOk,
+      groundChecked: hints.groundOk,
+      groundCoverEndMs: hints.groundCoverEndMs,
+    });
+  }, [dayEvents, hints, result]);
+
+  const daySummary = useMemo(() => {
+    if (!result) return null;
+    return summarizePositiveBayDay(checks, result.now);
+  }, [checks, result]);
 
   if (error && !result) {
     return (
@@ -202,7 +355,7 @@ export default function PositiveBayIndex() {
         <button
           type="button"
           className="btn-with-icon"
-          onClick={() => void load()}
+          onClick={() => void load(true)}
           disabled={loading}
         >
           <MaterialIcon name="refresh" />
@@ -283,26 +436,63 @@ export default function PositiveBayIndex() {
           </dl>
         </div>
         <div>
-          <div className="card-label">Ereignisse in den letzten 3 Stunden</div>
-          {state.recentEvents.length === 0 ? (
+          <div className="card-label">Gegenprobe: Vorhersagen und Boden-Hinweise</div>
+          {daySummary ? (
+            <p style={{ marginTop: 4, marginBottom: 6 }} data-pbi-day-summary>
+              <strong>Heute (UTC): {daySummary.total} Ereignisse</strong>
+              {" · "}
+              {daySummary.matched} bestätigt Vorhersage
+              {" · "}
+              {daySummary.unmatched} ohne Vorhersage
+              {daySummary.pending > 0 ? ` · ${daySummary.pending} in Prüfung` : ""}
+            </p>
+          ) : null}
+          {checks.length === 0 ? (
             <p className="muted" style={{ marginTop: 4 }}>
-              Keine Ereignisse im Anzeigefenster.
+              Keine Positivbucht-Ereignisse heute (UTC).
             </p>
           ) : (
-            <ul className="tight" style={{ marginTop: 4 }}>
-              {[...state.recentEvents].reverse().map((t) => (
-                <li key={t}>
-                  {fmtClock(t)}
-                  {state.indexTime !== null
-                    ? ` (vor ${Math.max(0, Math.round((state.indexTime - t) / 60_000))} min)`
-                    : ""}
+            <ul className="tight" style={{ marginTop: 4 }} data-pbi-event-checks>
+              {[...checks].reverse().map((c) => (
+                <li key={c.eventTime}>
+                  <strong>{fmtClock(c.eventTime)}</strong>{" "}
+                  <span className="muted">
+                    (vor {Math.max(0, Math.round((result.now - c.eventTime) / 60_000))} min)
+                  </span>
+                  {" — "}
+                  {c.status === "matched" ? (
+                    <strong>bestätigt Vorhersage</strong>
+                  ) : c.status === "unmatched" ? (
+                    <span>ohne Vorhersage</span>
+                  ) : (
+                    <span>Prüfung läuft</span>
+                  )}
+                  {c.hints.length > 0 ? (
+                    <div className="muted">{c.hints.map(fmtHint).join(" · ")}</div>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )}
+          {hints.onsetError || hints.groundError ? (
+            <div className="alert warn" style={{ marginTop: 8 }}>
+              Hinweisquellen nicht vollständig:{" "}
+              {[
+                hints.onsetError ? `Onset-Archiv: ${hints.onsetError}` : null,
+                hints.groundError ? `Boden-Ring: ${hints.groundError}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </div>
+          ) : null}
           <p className="muted" style={{ marginTop: 8 }}>
-            Gegenprobe zu den Vorhersagen: Der Index nutzt nur Bodenmagnetometer. Ein Ereignis
-            bestätigt einen Onset erst nachträglich und ersetzt keine amtliche Warnung.
+            Trefferfenster fest: [Ereignis − {POSITIVE_BAY_HINT_LOOKBACK_MINUTES} min, Ereignis]
+            in UTC. Onset-Prognose = archivierte Ausgabe (LightGBM/XGBoost, 15/30/60 min) ab
+            ihrer 5-%-Alarmschwelle, gezählt mit dem Zeitpunkt der Ausgabe. Boden-Hinweis =
+            Ring-Onset, gezählt mit dem Zeitpunkt des Onsets. Ein Ergebnis ist endgültig,
+            sobald beide Quellen vorliegen und das Ereignis mindestens{" "}
+            {POSITIVE_BAY_HINT_FINALIZE_MINUTES} min alt ist. Die Tageszählung gilt für den
+            laufenden UTC-Tag und wird nicht gespeichert.
           </p>
         </div>
       </div>
@@ -375,7 +565,9 @@ export default function PositiveBayIndex() {
         {VALIDATION.medianLagMinutes} min. Ereignisse: {fmtNumber(VALIDATION.eventsPerDay, 2)}
         /Tag, davon {fmtPct(VALIDATION.eventMatchShare)} mit AL-Onset-Bezug (
         {fmtNumber(VALIDATION.unmatchedEventsPerDay, 2)}/Tag ohne). Der Index fließt in kein
-        Modell ein. Fenster: {fmtDateTime(new Date(analysis.startMs).toISOString())} bis{" "}
+        Modell ein. Für den Live-Abgleich lädt die Kachel bei Tagesereignissen zusätzlich das
+        Onset-Archiv (Branch onset-log) und den Boden-Ring (sieben Stationen).
+        Fenster: {fmtDateTime(new Date(analysis.startMs).toISOString())} bis{" "}
         {fmtDateTime(new Date(analysis.endMs).toISOString())} · geladen um{" "}
         {fmtDateTime(data.fetchedAt)}.
         {failed.length > 0
