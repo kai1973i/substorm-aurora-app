@@ -7,7 +7,7 @@ Substurm-Onsets aus Solarwind-Daten und einer experimentellen Aktivitätsprognos
 
 **Kein operationeller Warndienst.** Die App ist eine Forschungs- und Demonstrationsanwendung.
 
-Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2027.01.01` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
+Dieses Repository enthält die PWA. Der gemeinsame Kern (`src/lib`), Modelle, Daten, Trainings-, Validierungs- und Betriebsskripte sowie die Daten-Workflows (`live-check.yml`, `onset-check.yml`, `activity-check.yml`) liegen im Daten-Repo [kai1973i/substorm-aurora-data](https://github.com/kai1973i/substorm-aurora-data). Der eingebaute Datenstand ist `data-2027.01.02` (siehe `data-snapshot.json`); Pfade wie `scripts/...` und die Daten-Workflows in den folgenden Abschnitten beziehen sich auf das Daten-Repo. Die täglichen Prüfdateien lädt die PWA zur Laufzeit aus dem Daten-Repo und nutzt bei Ausfall den eingebauten Stand.
 
 ## Starten
 
@@ -77,7 +77,8 @@ aktueller UTC-Zeit), **Vor Ort**
 Wahrscheinlichkeitsschwelle, optionale Ortszeit-Anzeige und Standortübersicht mit Wechsel zu
 „Vor Ort“) und **Daten & Modelle**
 (ausführliche Aktivitätskachel mit Daten und Modellen, Aktivitätsverlauf |AL| mit Archiv
-(24 h / 7 / 30 Tage), WINDMI, Solarwind, Diagramm, Drivers, zweites Modell, Modellstand). Die Übersicht zeigt Status, Prognose, das Oval, die kompakte
+(24 h / 7 / 30 Tage), WINDMI, Solarwind, Diagramm, Drivers, zweites Modell, Modellstand,
+Positivbucht-Index als unabhängige Gegenprobe). Die Übersicht zeigt Status, Prognose, das Oval, die kompakte
 experimentelle Aktivitätsampel mit Verweis auf „Daten & Modelle“ und ausgelöste Hinweise; die beiden Statusanzeigen für Beobachtungsalarm und
 Bz-Vorwarnung stehen in der Outdoor-Leiste unten (ein- und ausblendbar), die Schalter unter
 „Einstellungen“. Die Aktualisierungsleiste bleibt in allen Untertabs oben.
@@ -261,6 +262,12 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      Gjerloev (2011), wie für AL. Anzeige von IL-Kurve (3 h), Onsets, Status und Stationen.
      Test 2016 gegen AL-Onsets: 47,4 % innerhalb ±15 min erkannt, Korrelation IL–AL 0,74
      (Details unten und in [VALIDATION.md](VALIDATION.md)). Unabhängig vom Wahrscheinlichkeitsmodell.
+   - **Positivbucht-Index** unter „Daten & Modelle“ (unabhängige Gegenprobe, kein Prognosemodell):
+     sechs INTERMAGNET-Stationen in mittleren Breiten (NGK, DOU, FRD, BOU, KAK, CNB),
+     ΔX gegen den Median von [t − 120, t − 60] min, Index = größtes ΔX im Nachtsektor
+     (21–03 Uhr Ortszeit), Ereignis ab 15 nT mit 30 min Sperrzeit. Offline-Prüfung Mai–Okt
+     2026/2025: 39,7 %/44,1 % der AL-Onsets bestätigt, 4,35 %/7,24 % der Kontrollminuten,
+     Median-Lag 17/15 min. Details in [VALIDATION.md](VALIDATION.md).
    - **Anzeige** der 1-Minuten-X-Werte aus Finnland (FMI Open Data WFS, CC BY 4.0), Alaska
      (USGS Geomagnetism Web Service, Public Domain; Barrow, Deadhorse, College, Sitka, Shumagin)
      und Nordeuropa/Svalbard (INTERMAGNET über BGS GIN/HAPI; Sodankylä, Kiruna, Abisko, Lycksele,
@@ -666,6 +673,11 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   Komponente `src/components/GroundSubstorm.tsx` (Live, Aktualisierung alle 2 Minuten); Prüfung
   in `scripts/validate-ground-substorm.mts` → `public/data/validation-ground-substorm.json`,
   angezeigt im Tab „Prüfung“.
+- `src/lib/positive-bay.ts`: Positivbucht-Index aus sechs INTERMAGNET-Stationen in mittleren
+  Breiten (BGS GIN/HAPI, xyzf). Bildet ΔX gegen den Median von [t − 120, t − 60] min und das
+  größte ΔX im Nachtsektor (21–03 Uhr Ortszeit); Ereignisse ab 15 nT mit 30 min Sperrzeit.
+  Komponente `src/components/PositiveBayIndex.tsx` unter „Daten & Modelle“ (Aktualisierung
+  alle 2 Minuten); reine Gegenprobe, kein Modell.
 - `src/components/LocalVisibility.tsx`, `src/components/useLocalConditions.ts` und
   `src/lib/local-sky.ts`: gemeinsamer Standort- und Wetterzustand für „Lokale Sichtbarkeit“
   und Schnellstatus. Korrigierte geomagnetische Breite (CGM) und MLT aus der statischen
@@ -1127,6 +1139,11 @@ aufgerufen.
   gemeldet und ist keine Vorhersage. Die Daten werden frei mit Quellenangabe genutzt
   (wissenschaftliche, nicht-kommerzielle Anwendung); die Nutzungsbedingungen der Observatorien
   sind zu beachten.
+- Der Positivbucht-Index unter „Daten & Modelle“ ist eine nachträgliche Gegenprobe (sechs
+  INTERMAGNET-Stationen, Nachtsektor 21–03 Uhr Ortszeit). In der Offline-Prüfung Mai–Okt 2026
+  bestätigte er bei 15 nT 39,7 % der AL-Onsets; 4,35 % der Kontrollminuten lagen darüber, der
+  Median-Peak kam 17 min nach dem Onset. Er sagt nichts vorher und erzeugte 1,41 Ereignisse pro
+  Tag ohne Onset-Bezug. In etwa 15 % der Minuten liegt keine Station im Nachtsektor.
 - Das Polarlicht-Oval (Breite/MLT) ist eine statistische Klimatologie für die Nordhalbkugel,
   gesteuert vom WINDMI-Modell-AL (nicht beobachtetem AL) und begrenzt auf 18–650 nT. Es wurde in
   einer Live-Stichprobe gegen NOAA OVATION und an allen 734 Tagen mit gültigen IMAGE-FUV-WIC-

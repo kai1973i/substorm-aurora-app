@@ -25,7 +25,7 @@ test("data-snapshot.json matches every core and PWA data file and the locked con
   assert.deepEqual(verifyDataSnapshot(ROOT), []);
   const snapshot = parseSnapshotFile(read(DATA_SNAPSHOT_FILE), DATA_SNAPSHOT_FILE);
   assert.equal(snapshot.schema, "aurora-data-release/1");
-  assert.equal(snapshot.dataRelease, "data-2027.01.01");
+  assert.equal(snapshot.dataRelease, "data-2027.01.02");
   assert.match(snapshot.dataCommit, /^[0-9a-f]{40}$/);
   assert.ok(Number.isFinite(Date.parse(snapshot.createdAt)));
   assert.deepEqual(snapshot.testWindow, {
@@ -43,7 +43,7 @@ test("data-snapshot.json matches every core and PWA data file and the locked con
     activityModelManifest: "activity_horizon_live_models_v2",
   });
 
-  assert.equal(snapshot.core.length, 20);
+  assert.equal(snapshot.core.length, 21);
   assert.equal(snapshot.pwaData.length, 201);
   const corePaths = snapshot.core.map((entry) => entry.pwaPath);
   for (const required of [
@@ -52,6 +52,7 @@ test("data-snapshot.json matches every core and PWA data file and the locked con
     "src/lib/substorm-activity-watch.ts",
     "src/lib/probabilistic-model.json",
     "src/lib/probabilistic-model-sml.json",
+    "src/lib/positive-bay.ts",
     "src/lib/substorm-onset-archive.ts",
     "src/lib/substorm-activity-archive.ts",
   ]) {

@@ -444,9 +444,11 @@ export default function PrivacyNotice() {
                   <code>imag-data.bgs.ac.uk</code>
                 </td>
                 <td>
-                  Nur im Untertab „Live-Magnetometer“ (Breitengrad-Ring und Stationen in
-                  Nordeuropa/Svalbard); beim Öffnen und danach alle 2 Minuten, solange der
-                  Untertab gewählt ist (auch bei verstecktem Browser-Tab)
+                  Im Untertab „Live-Magnetometer“ (Breitengrad-Ring und Stationen in
+                  Nordeuropa/Svalbard) sowie im Bereich „Daten &amp; Modelle“
+                  (Positivbucht-Index, sechs Stationen in Europa, Nordamerika, Japan und
+                  Australien); beim Öffnen und danach alle 2 Minuten, solange der Bereich
+                  gewählt ist (auch bei verstecktem Browser-Tab)
                 </td>
                 <td>
                   Messwerte fester Stationen und Zeitraum; technisch: IP-Adresse, Zeit und

@@ -5,6 +5,7 @@ import Link from "next/link";
 import LineChart from "@/components/LineChart";
 import AuroralOvalChart from "@/components/AuroralOvalChart";
 import LiveMagnetometers from "@/components/LiveMagnetometers";
+import PositiveBayIndex from "@/components/PositiveBayIndex";
 import LocalVisibility from "@/components/LocalVisibility";
 import ValidationTab from "@/components/ValidationTab";
 import OnsetLiveSection, { OnsetSummaryCard } from "@/components/OnsetLiveSection";
@@ -1384,7 +1385,10 @@ export default function Home() {
                       „Übersicht“. Die ausführliche experimentelle Aktivitätsprognose |AL|
                       (30/60 min, LightGBM) mit Daten und Modellen, WINDMI, Solarwind, Diagramm
                       und das zweite Modell (v5: Substurm-Onset, 15/30/60 min, LightGBM + XGBoost)
-                      stehen hier als Details. Die Modelle werden nicht gemischt.
+                      stehen hier als Details. Die Modelle werden nicht gemischt. Der
+                      Positivbucht-Index aus sechs INTERMAGNET-Stationen steht unten als
+                      unabhängige Gegenprobe bereit: Er zeigt nachträglich, ob ein Substurm am
+                      Boden sichtbar war, und fließt in kein Modell ein.
                     </p>
                   </div>
                 </div>
@@ -1578,6 +1582,8 @@ export default function Home() {
                     activityHintState={activityHintState}
                   />
                 </div>
+
+                <PositiveBayIndex />
               </div>
             ) : null}
           </>

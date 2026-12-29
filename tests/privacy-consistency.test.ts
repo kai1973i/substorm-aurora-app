@@ -141,6 +141,7 @@ test("Datenschutz: alle externen Netzwerk-Hosts der App stehen in der Erklärung
     "src/lib/live.ts",
     "src/lib/magnetometer.ts",
     "src/lib/ground-substorm.ts",
+    "src/lib/positive-bay.ts",
     "src/lib/data-links.ts",
     "src/lib/substorm-activity-archive.ts",
     "src/lib/substorm-onset-archive.ts",
