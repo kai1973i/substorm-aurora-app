@@ -3,7 +3,6 @@
 import MaterialIcon from "@/components/MaterialIcon";
 import type { LiveForecast } from "@/lib/live";
 import {
-  QUICK_CLOUD_BLOCK_PCT,
   cloudStateFromWeather,
   type QuickStatus as QuickStatusResult,
   type TrendDirection,
@@ -12,6 +11,7 @@ import type { ObserverAlertApi } from "@/components/useObserverAlert";
 import type { LocalConditionsState } from "@/components/useLocalConditions";
 import { formatLocalTime } from "@/lib/display-time";
 import { formatOvalReachCompact } from "@/lib/oval-threshold";
+import { formatCloudLayers, formatWeatherAge } from "@/lib/local-weather";
 import { formatBzPreWarningReason } from "@/lib/bz-prewarning";
 import {
   NIGHT_WINDOW_HORIZON_HOURS,
@@ -60,13 +60,6 @@ function fmtCoord(value: number, axis: "lat" | "lon"): string {
   const abs = fmtNum(Math.abs(value), 2);
   if (axis === "lat") return `${abs}° ${value < 0 ? "S" : "N"}`;
   return `${abs}° ${value < 0 ? "W" : "O"}`;
-}
-
-function ageText(minutes: number | null): string {
-  if (minutes === null) return "";
-  if (minutes <= 0) return "gerade eben";
-  if (minutes === 1) return "vor 1 min";
-  return `vor ${minutes} min`;
 }
 
 function trendTitle(trend: TrendDirection | null): string {
@@ -171,23 +164,28 @@ export default function QuickStatus({
         : cloudState === "error"
           ? "nicht verfügbar"
           : "–";
+  const cloudLayerText = formatCloudLayers({
+    cloudLowPct: local.cloudLowPct,
+    cloudMidPct: local.cloudMidPct,
+    cloudHighPct: local.cloudHighPct,
+  });
   const cloudSub =
     cloudState === "ok" && local.cloud !== null
-      ? local.cloud >= QUICK_CLOUD_BLOCK_PCT
-        ? "stark bewölkt"
-        : "nicht stark bewölkt"
-      : cloudState === "loading"
-        ? "Open-Meteo"
-        : cloudState === "error"
-          ? "Open-Meteo"
-          : "Standort fehlt";
+      ? local.weatherStale
+        ? `veraltet (${formatWeatherAge(local.weatherAgeMinutes)})`
+        : status.cloudHeavy === true
+          ? `stark bewölkt${local.cloudLowPct !== null ? ` (tief ${fmtNum(local.cloudLowPct, 0)} %)` : ""}`
+          : cloudLayerText ?? "nicht stark bewölkt"
+      : cloudState === "ok"
+        ? "Standort fehlt"
+        : "Open-Meteo";
 
   const probabilityText =
     probability !== null ? `${fmtNum(probability * 100, 1)} %` : "–";
   const locationText = local.valid
     ? `${fmtCoord(local.lat, "lat")}, ${fmtCoord(local.lon, "lon")}`
     : "kein gültiger Standort";
-  const age = ageText(dataAgeMinutes);
+  const age = dataAgeMinutes !== null ? formatWeatherAge(dataAgeMinutes) : "";
   const localStand =
     showLocalTime && live.source.magLatest ? formatLocalTime(live.source.magLatest) : null;
 
@@ -360,7 +358,9 @@ export default function QuickStatus({
           data-quick-alert-fired
         >
           <strong>Beobachtungsalarm um {fmtClock(triggeredIso)} ausgelöst:</strong> Alarm aktiv,
-          dunkel und nicht stark bewölkt. Jetzt lohnt ein Blick nach draußen.
+          dunkel und nicht stark bewölkt.{" "}
+          {status.contextNote ? `${status.contextNote} ` : ""}
+          Jetzt lohnt ein Blick nach draußen.
         </p>
       ) : null}
 

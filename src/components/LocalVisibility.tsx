@@ -4,6 +4,16 @@ import { useState } from "react";
 import type { LocalConditionsState } from "@/components/useLocalConditions";
 import { DARK_SUN_ALT_DEG } from "@/lib/local-sky";
 import { PLACES_MAX, PLACE_NAME_MAX_LENGTH } from "@/lib/places";
+import { formatUtcClock } from "@/lib/night-windows";
+import { formatBrightMoonNote } from "@/lib/outdoor-status";
+import {
+  LOCAL_CLOUD_BLOCK_PCT,
+  WEATHER_TREND_HOURS,
+  cloudBlockingPct,
+  formatCloudLayers,
+  formatWeatherAge,
+  nextCloudTrend,
+} from "@/lib/local-weather";
 import MaterialIcon from "@/components/MaterialIcon";
 import OvalDirection from "@/components/OvalDirection";
 import PlaceSearch from "@/components/PlaceSearch";
@@ -49,12 +59,21 @@ export default function LocalVisibility({ conditions }: { conditions: LocalCondi
     geoLoading,
     locate,
     cloud,
+    cloudLowPct,
+    cloudMidPct,
+    cloudHighPct,
     cloudError,
     cloudLoading,
+    weatherAgeMinutes,
+    weatherStale,
+    weatherHourly,
+    nowMs,
+    moon,
     apparentTempC,
     windKmh,
     precipMm,
     result,
+    ovalView,
     ovalPosition,
     oval,
     places,
@@ -90,21 +109,33 @@ export default function LocalVisibility({ conditions }: { conditions: LocalCondi
     setPlaceNotice(null);
   };
 
+  const cloudLayerText = formatCloudLayers({ cloudLowPct, cloudMidPct, cloudHighPct });
+  const blockingPct = cloudBlockingPct(cloudLowPct, cloud);
+  const cloudBlocking = blockingPct === null ? null : blockingPct >= LOCAL_CLOUD_BLOCK_PCT;
+  const cloudTrend = nextCloudTrend(weatherHourly, nowMs);
+  const moonNote = formatBrightMoonNote(moon);
+
   let assessment: string | null = null;
   if (result) {
     const dark = result.sunAlt < DARK_SUN_ALT_DEG;
-    const cloudy = cloud !== null && cloud >= 80;
     if (!dark) {
       assessment =
         "Es ist zu hell: Die Sonne steht nur " +
         fmt(result.sunAlt, 0) +
         "° unter oder über dem Horizont. Polarlicht ist nur bei Dunkelheit sichtbar (Sonnenhöhe unter −6°).";
-    } else if (cloudy) {
-      assessment = `Es ist dunkel, aber stark bewölkt (${fmt(cloud ?? 0, 0)} %). Der Himmel ist voraussichtlich verdeckt.`;
-    } else if (!ovalPosition || ovalPosition.zone === "unavailable") {
-      assessment = `Es ist dunkel. ${ovalPosition?.detail ?? "Das Oval ist derzeit nicht verfügbar."}`;
+    } else if (weatherStale) {
+      assessment = `Es ist dunkel, aber die Wetterdaten sind ${formatWeatherAge(weatherAgeMinutes)} alt. Der Himmel lässt sich aktuell nicht verlässlich beurteilen.`;
+    } else if (cloudBlocking === true) {
+      assessment = `Es ist dunkel, aber stark bewölkt (${fmt(cloud ?? 0, 0)} %${
+        cloudLowPct !== null ? `, tief ${fmt(cloudLowPct, 0)} %` : ""
+      }). Der Himmel ist voraussichtlich verdeckt.`;
+    } else if (cloudBlocking === false && cloud !== null && cloud >= LOCAL_CLOUD_BLOCK_PCT) {
+      assessment = `Es ist dunkel. Insgesamt ${fmt(cloud, 0)} % Wolken, aber tiefe Wolken nur ${fmt(blockingPct ?? 0, 0)} %. Hohe Wolken können den Himmel schleiern; Polarlicht bleibt möglich.`;
     } else {
-      assessment = `Es ist dunkel. ${ovalPosition.detail}`;
+      assessment = `Es ist dunkel. ${ovalPosition?.detail ?? "Das Oval ist derzeit nicht verfügbar."}`;
+    }
+    if (dark && !weatherStale && cloudBlocking !== true && moonNote) {
+      assessment += ` ${moonNote}`;
     }
   }
 
@@ -272,13 +303,62 @@ export default function LocalVisibility({ conditions }: { conditions: LocalCondi
             <dd>{fmt(result.sunAlt, 1)}°</dd>
             <dt>Bewölkung (Open-Meteo)</dt>
             <dd>
-              {cloudError
+              {cloudError && cloud === null
                 ? `nicht verfügbar (${cloudError})`
-                : cloudLoading
+                : cloudLoading && cloud === null
                   ? "lädt …"
                   : cloud !== null
-                    ? `${fmt(cloud, 0)} %`
+                    ? `${fmt(cloud, 0)} %${weatherStale ? " · veraltet" : ""}`
                     : "–"}
+            </dd>
+            {cloudLayerText ? (
+              <>
+                <dt>Wolken tief / mittel / hoch</dt>
+                <dd data-cloud-layers>{cloudLayerText}</dd>
+              </>
+            ) : null}
+            <dt>Wetterstand</dt>
+            <dd data-weather-age>
+              {weatherAgeMinutes !== null
+                ? `${formatWeatherAge(weatherAgeMinutes)}${
+                    weatherStale ? " · veraltet (Grenze 60 min)" : ""
+                  }${cloudLoading ? " · wird aktualisiert" : ""}`
+                : cloudLoading
+                  ? "lädt …"
+                  : "–"}
+            </dd>
+            <dt>Wolkenverlauf ({WEATHER_TREND_HOURS} h, UTC)</dt>
+            <dd>
+              {cloudTrend.length > 0 ? (
+                <span className="cloud-trend" data-cloud-trend>
+                  {cloudTrend.map((point) => (
+                    <span className="cloud-trend-item" key={point.timeMs}>
+                      {formatUtcClock(point.timeMs)}{" "}
+                      <strong>
+                        {point.cloudPct !== null ? `${fmt(point.cloudPct, 0)} %` : "–"}
+                      </strong>
+                      {point.cloudLowPct !== null && point.cloudLowPct !== undefined ? (
+                        <span className="cloud-trend-low">
+                          {" "}· tief {fmt(point.cloudLowPct, 0)} %
+                        </span>
+                      ) : null}
+                    </span>
+                  ))}
+                </span>
+              ) : cloudLoading ? (
+                "lädt …"
+              ) : (
+                "–"
+              )}
+            </dd>
+            <dt>Mond</dt>
+            <dd>
+              {moon
+                ? `${moon.phaseName} · ${fmt(moon.illumination * 100, 0)} % · ${fmt(
+                    Math.abs(moon.altitudeDeg),
+                    0,
+                  )}° ${moon.altitudeDeg > 0 ? "über" : "unter"} dem Horizont`
+                : "–"}
             </dd>
             <dt>Gefühlt (Open-Meteo)</dt>
             <dd>
@@ -309,16 +389,26 @@ export default function LocalVisibility({ conditions }: { conditions: LocalCondi
               </>
             ) : null}
           </dl>
+          {cloudError && cloud !== null ? (
+            <div className="alert warn" style={{ marginTop: 10 }}>
+              Wetteraktualisierung fehlgeschlagen ({cloudError}). Angezeigt werden Werte{" "}
+              {weatherAgeMinutes !== null
+                ? formatWeatherAge(weatherAgeMinutes)
+                : "mit unbekanntem Alter"}
+              .
+            </div>
+          ) : null}
           {assessment ? (
             <div className="alert" style={{ marginTop: 10 }}>{assessment}</div>
           ) : null}
-          <OvalDirection lat={lat} lon={lon} result={result} />
+          {ovalView ? <OvalDirection view={ovalView} /> : null}
           <p className="muted" style={{ marginTop: 8 }}>
             Oval nach Feldstein-Starkov aus dem WINDMI-Modell-AL (Erdezeit{" "}
             {oval ? new Date(oval.earthTime).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC" : "–"}).
-            MLT und Sonnenhöhe gelten für den aktuellen Zeitpunkt. Wetterdaten: Open-Meteo
-            (CC BY 4.0). Wolken und Dunkelheit sagen nichts über die tatsächliche Stärke eines
-            Substurms; das Oval ist eine Statistik. Gefühlte Temperatur:{" "}
+            MLT und Sonnenhöhe gelten für den aktuellen Zeitpunkt. Wetterdaten (Bewölkung gesamt
+            und nach Schicht, Verlauf): Open-Meteo (CC BY 4.0). Wolken und Dunkelheit sagen nichts
+            über die tatsächliche Stärke eines Substurms; das Oval ist eine Statistik. Gefühlte
+            Temperatur:{" "}
             {fmtSine(apparentTempC, "°C", 0)}.
           </p>
         </>

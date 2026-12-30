@@ -3102,6 +3102,14 @@ html::after {
 }
 
 /* Fixed outdoor bar: reachable on every tab, large targets for gloves. */
+html {
+  scroll-padding-bottom: 150px;
+}
+
+html[data-outdoor-collapsed="true"] {
+  scroll-padding-bottom: 90px;
+}
+
 .page {
   padding-bottom: 140px;
 }
@@ -3342,6 +3350,10 @@ html[data-outdoor-collapsed="true"] .outdoor-show {
 }
 
 @media (max-width: 760px) {
+  html {
+    scroll-padding-bottom: 230px;
+  }
+
   .page {
     padding-bottom: 215px;
   }
@@ -4133,6 +4145,32 @@ html[data-outdoor-collapsed="true"] .outdoor-show {
   color: var(--text);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+.oval-horizon-al {
+  margin: 4px 0 2px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.cloud-trend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.cloud-trend-item {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cloud-trend-low {
+  color: var(--muted);
 }
 
 .oval-compass {

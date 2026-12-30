@@ -14,7 +14,7 @@ Server. Welche Daten übertragen werden, steht unter [Datenschutz-und-Speicherun
 | USGS Geomagnetism (`geomag.usgs.gov`) | 1-Minuten-X-Werte in Alaska | Im Tab „Live-Magnetometer“ beim Öffnen und danach alle 2 Minuten |
 | INTERMAGNET über BGS GIN/HAPI (`imag-data.bgs.ac.uk`) | 1-Minuten-X-Werte in Nordeuropa/Svalbard, Positivbucht-Index und fünf Stationen des Breitengrad-Rings | Im Tab „Live-Magnetometer“ und in „Daten & Modelle“ beim Öffnen und danach alle 2 Minuten; der Boden-Ring nur bei sichtbarem Tab |
 | Natural Resources Canada (NRCan), FDSN (`www.earthquakescanada.nrcan.gc.ca`) | 1-Minuten-X-Werte (UFX, miniSEED) der Stationen SNK, FCC, FCC02 (Reserve) und YKC02 für den Breitengrad-Ring und den Boden-Hinweis | Im Tab „Live-Magnetometer“ und in „Daten & Modelle“ beim Öffnen und danach alle 2 Minuten; der Live-Ring nur bei sichtbarem Tab |
-| Open-Meteo (`api.open-meteo.com`) | Bewölkung und stündliche Wetterwerte für den gewählten Ort | Beim Öffnen der App und bei jeder gültigen Änderung der Koordinaten |
+| Open-Meteo (`api.open-meteo.com`) | Bewölkung (gesamt und tief/mittel/hoch) und stündliche Wetterwerte für den gewählten Ort | Beim Öffnen, bei jeder gültigen Änderung der Koordinaten und danach alle 10 Minuten, solange der Tab sichtbar ist; beim Zurückkehren nachgeholt |
 | GitHub Issues (nur als Link) | Öffentlicher Kontaktweg | Nur wenn Sie den Link anklicken; die App kontaktiert GitHub Issues nicht selbst |
 
 Die Analyse des Boden-Rings steht im gemeinsamen Kern `src/lib/ground-substorm.ts` (Daten-Repo,
@@ -39,6 +39,10 @@ Stationen mit Datenende älter als 60 min werden als „Datenende“ ohne Datena
 - Fehlende oder veraltete Daten werden gekennzeichnet. Das v5-Modell zeigt keine Zahl,
   wenn Rohabdeckung, gültige IMF-/Plasma-Minuten oder gefüllte Lücken unter 50 % liegen
   oder die jüngste aktive Beobachtung älter als 15 Minuten ist.
+- Das lokale Wetter wird bei sichtbarem Tab alle 10 Minuten neu geladen und beim Zurückkehren
+  nachgeholt, falls das Intervall abgelaufen ist. Ein fehlgeschlagener Abruf lässt die letzten
+  Werte stehen und kennzeichnet sie; Wetter älter als 60 Minuten gilt im Schnellstatus als
+  veraltet und nicht mehr als freie Sicht.
 
 ## Mitgelieferte Daten
 

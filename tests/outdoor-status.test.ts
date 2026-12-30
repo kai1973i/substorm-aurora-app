@@ -3,11 +3,17 @@ import assert from "node:assert/strict";
 import {
   QUICK_ELEVATED_PROBABILITY,
   QUICK_MAX_DATA_AGE_MINUTES,
+  QUICK_MOON_BRIGHT_ILLUMINATION,
   QUICK_TITLES,
   deriveQuickStatus,
+  formatBrightMoonNote,
+  formatQuickOvalContext,
   trendDirection,
   type QuickStatusInput,
 } from "../src/lib/outdoor-status.ts";
+import type { MoonInfo } from "../src/lib/local-sky.ts";
+import type { OvalViewGuide } from "../src/lib/oval-view.ts";
+import { WEATHER_STALE_MINUTES } from "../src/lib/local-weather.ts";
 import {
   DEFAULT_OUTDOOR_SETTINGS,
   DIMMER_MAX,
@@ -209,6 +215,108 @@ test("invalid thresholds fall back to 0.5 and trend direction uses a 2 pp dead b
   assert.equal(rising.trend, "rising");
   assert.equal(rising.verdict, "observe");
   assert.equal(deriveQuickStatus(input({ trendPp: null })).trend, null);
+});
+
+test("quick status includes oval context and bright moon without blocking", () => {
+  const guide = (overrides: Partial<OvalViewGuide> = {}): OvalViewGuide => ({
+    relation: "equatorward",
+    targetBearingDeg: 349,
+    compassPoint: "N",
+    directionWord: "Norden",
+    elevationDeg: -2.1,
+    visible: false,
+    redBeamElevationDeg: 2.6,
+    horizonAl: null,
+    headline: "",
+    detail: "",
+    ...overrides,
+  });
+  assert.match(formatQuickOvalContext(guide())!, /Unterkante 2,1° unter dem Horizont/);
+  assert.match(formatQuickOvalContext(guide())!, /rote Beamer möglich \(2,6° über dem Horizont\)/);
+  assert.match(
+    formatQuickOvalContext(guide({ redBeamElevationDeg: -1.2 }))!,
+    /rote Beamer bleiben unter dem Horizont/,
+  );
+  assert.match(
+    formatQuickOvalContext(guide({ elevationDeg: 4, visible: true, redBeamElevationDeg: 11 }))!,
+    /Unterkante 4,0° über dem Horizont/,
+  );
+  assert.equal(
+    formatQuickOvalContext(
+      guide({
+        relation: "inside",
+        elevationDeg: null,
+        visible: true,
+        redBeamElevationDeg: null,
+      }),
+    ),
+    "Das Oval steht über dem Ort.",
+  );
+  assert.equal(formatQuickOvalContext(guide({ relation: "unavailable" })), null);
+  assert.equal(formatQuickOvalContext(null), null);
+
+  const withOval = deriveQuickStatus(input({ ovalView: guide() }));
+  assert.equal(withOval.verdict, "observe");
+  assert.match(withOval.reason, /Norden/);
+  assert.match(withOval.reason, /Unterkante 2,1° unter dem Horizont/);
+  assert.match(withOval.reason, /rote Beamer möglich/);
+  assert.equal(withOval.contextNote, formatQuickOvalContext(guide()));
+
+  const brightMoon: MoonInfo = {
+    altitudeDeg: 35,
+    illumination: 0.9,
+    elongationDeg: 180,
+    phaseName: "Vollmond",
+    waxing: false,
+  };
+  assert.equal(QUICK_MOON_BRIGHT_ILLUMINATION, 0.4);
+  assert.match(formatBrightMoonNote(brightMoon)!, /Heller Mond \(90 %, 35° hoch\)/);
+  assert.match(formatBrightMoonNote(brightMoon)!, /Kontrast/);
+  assert.match(formatBrightMoonNote(brightMoon)!, /bleibt möglich/);
+  assert.equal(formatBrightMoonNote({ ...brightMoon, altitudeDeg: -5 }), null);
+  assert.equal(formatBrightMoonNote({ ...brightMoon, illumination: 0.2 }), null);
+  assert.equal(formatBrightMoonNote(null), null);
+
+  const moonNight = deriveQuickStatus(input({ moon: brightMoon }));
+  assert.equal(moonNight.verdict, "observe");
+  assert.match(moonNight.reason, /Heller Mond/);
+  assert.equal(moonNight.contextNote, formatBrightMoonNote(brightMoon));
+  // During daylight the moon note is irrelevant and never appears.
+  const moonDay = deriveQuickStatus(input({ sunAlt: 5, moon: brightMoon }));
+  assert.equal(moonDay.contextNote, null);
+  assert.doesNotMatch(moonDay.reason, /Heller Mond/);
+});
+
+test("quick status uses cloud layers, stale weather limits and weather age", () => {
+  assert.equal(WEATHER_STALE_MINUTES, 60);
+
+  // High veil with low clouds below the blocking threshold is not treated as heavy overcast.
+  const highVeil = deriveQuickStatus(input({ cloudPct: 90, cloudLowPct: 10 }));
+  assert.equal(highVeil.verdict, "observe");
+  assert.equal(highVeil.cloudHeavy, false);
+  assert.match(highVeil.reason, /tiefe Wolken 10 %, gesamt 90 %/);
+
+  // Low cloud blocks even when total cloud is lower.
+  const lowBlock = deriveQuickStatus(input({ cloudPct: 60, cloudLowPct: 85 }));
+  assert.equal(lowBlock.verdict, "no_window");
+  assert.equal(lowBlock.cloudHeavy, true);
+  assert.match(lowBlock.reason, /stark bewölkt \(tiefe Wolken 85 %\)/);
+
+  // Weather exactly at the age limit is still usable; one minute more is stale.
+  const freshAtLimit = deriveQuickStatus(input({ weatherAgeMinutes: 60 }));
+  assert.equal(freshAtLimit.verdict, "observe");
+  assert.equal(freshAtLimit.cloudKnown, true);
+  const stale = deriveQuickStatus(input({ weatherAgeMinutes: 61 }));
+  assert.equal(stale.verdict, "standby");
+  assert.equal(stale.cloudKnown, false);
+  assert.equal(stale.cloudHeavy, null);
+  assert.match(stale.reason, /Wetterdaten sind 61 Minuten alt/);
+  assert.match(stale.reason, /Grenze 60/);
+  const staleAlarm = deriveQuickStatus(input({ weatherAgeMinutes: 120 }));
+  assert.equal(staleAlarm.verdict, "standby");
+  assert.match(staleAlarm.reason, /Alarm aktiv und dunkel/);
+  assert.match(staleAlarm.reason, /120 Minuten alt/);
+  assert.doesNotMatch(staleAlarm.reason, /Jetzt nach Norden schauen/);
 });
 
 test("outdoor settings: dimmer steps, clamping, parsing and roundtrip", () => {

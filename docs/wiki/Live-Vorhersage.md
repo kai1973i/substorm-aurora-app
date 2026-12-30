@@ -7,8 +7,11 @@ Untertabs oben.
 ## Übersicht
 
 - **Schnellstatus „Jetzt beobachten?“:** fasst die 60-Minuten-Wahrscheinlichkeit, die
-  gewählte Schwelle, Dunkelheit, Bewölkung und Datenalter am gewählten Ort zusammen. Er
-  ist keine neue Prognose.
+  gewählte Schwelle, Dunkelheit, Bewölkung, Datenalter und die Oval-Lage am gewählten Ort
+  zusammen. Tiefe Wolken ab 80 % sperren; fehlen Schichtwerte, gilt die Gesamtwolke. Wetter
+  älter als 60 Minuten gilt als veraltet. Ein heller Mond ergänzt nur einen
+  Kontrast-Hinweis, er sperrt nicht. Der kurze Oval-Zusatz nennt die Unterkante (120 km)
+  und mögliche rote Beamer (bis rund 250 km). Er ist keine neue Prognose.
 - **Hauptmodell 3.0.0:** Prozentzahl für das 60-Minuten-Fenster nach Ankunft des aktuellen
   Sonnenwinds an der Erde, Einstufung und Prognosefenster. Darunter stehen Sonnenwind am
   L1-Punkt, Ankunftszeit und Fenster.
@@ -21,7 +24,11 @@ Untertabs oben.
 ## Vor Ort
 
 - **Lokale Sichtbarkeit:** CGM-Näherung (Bezugsjahr 2025, 110 km) mit Dipol-Fallback unter
-  20° N und auf der Südhalbkugel; Sonnenhöhe, Mond und Bewölkung.
+  20° N und auf der Südhalbkugel; Sonnenhöhe, Mond, Bewölkung (gesamt und tief/mittel/hoch)
+  mit 6-Stunden-Verlauf sowie Wetterstand. Open-Meteo wird bei sichtbarem Tab alle 10 Minuten
+  aktualisiert, beim Zurückkehren nachgeholt; älter als 60 Minuten gilt als veraltet. Die
+  Oval-Karte zeigt Unterkante (120 km), mögliche rote Beamer (bis rund 250 km) und die
+  Horizont-Schwelle in |Modell-AL|.
 - **Nachtfenster und Belichtungsrechner:** Fotografie-Fenster aus stündlichen
   Open-Meteo-Werten und Näherungen für Belichtung (NPF- und 500-Regel). Keine
   Sichtgarantie.
@@ -31,8 +38,10 @@ Untertabs oben.
 ## Einstellungen
 
 - **Beobachtungsalarm und Bz-Vorwarnung:** nur bei geöffnetem, sichtbarem Tab, kein Push.
-  Der Beobachtungsalarm benötigt zusätzlich Dunkelheit und freie Sicht. Systemhinweis nur
-  nach Browser-Freigabe und lokal über den Service Worker.
+  Der Beobachtungsalarm benötigt zusätzlich Dunkelheit und freie Sicht (frische Wetterwerte,
+  tiefe Wolken unter 80 %). Hinweis und Systemhinweis nennen zusätzlich die Oval-Lage und bei
+  hellem Mond den Kontrast-Hinweis. Systemhinweis nur nach Browser-Freigabe und lokal über den
+  Service Worker.
 - **Aktivitätshinweise (Opt-in):** standardmäßig aus. Sie melden das H=60-Mittel der
   experimentellen Aktivitätsprognose, höchstens einmal je Stufe und Episode, zurückgesetzt
   unter 180 nT. Stufen: Grün unter 200 nT, Gelb 200 bis unter 300 nT, Orange 300 bis unter

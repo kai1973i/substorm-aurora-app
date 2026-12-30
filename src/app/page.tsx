@@ -586,9 +586,13 @@ export default function Home() {
       trendPp: live.probabilityTrend?.deltaPp ?? null,
       sunAlt: localConditions.result?.sunAlt ?? null,
       cloudPct: localConditions.cloud,
+      cloudLowPct: localConditions.cloudLowPct,
       cloudState: cloudStateFromWeather(localConditions),
       locationValid: localConditions.valid,
       dataAgeMinutes,
+      weatherAgeMinutes: localConditions.weatherAgeMinutes,
+      ovalView: localConditions.ovalView,
+      moon: localConditions.moon,
     });
   }, [live, threshold, nowMs, localConditions]);
   const preWarningSample = useMemo<BzPreWarningSample | null>(() => {
@@ -604,6 +608,7 @@ export default function Home() {
     quickStatus?.verdict ?? null,
     preWarningSample,
     initialAlertSettings,
+    quickStatus?.contextNote ?? null,
   );
 
   // Persist only the warning preferences (not triggered episodes) after the saved
@@ -1964,9 +1969,13 @@ export default function Home() {
               Modells 3.0.0 mit der gewählten Schwelle, die Tendenz (aktueller Modellwert gegen
               denselben Modellwert auf Daten von vor 60 Minuten), die Sonnenhöhe (dunkel unter −6°)
               und die aktuelle Bewölkung von Open-Meteo für den gewählten Ort (gespeicherte Orte
-              oder Standort aus „Lokale Sichtbarkeit“). Bewölkung ab 80 % oder Helligkeit sperren
-              das Fenster. Fehlen Wahrscheinlichkeit, Standort oder Wolken oder sind die
-              Solarwind-Daten älter als 15 Minuten, bleibt die Aussage vorsichtig oder lautet
+              oder Standort aus „Lokale Sichtbarkeit“). Tiefe Wolken ab 80 % sperren; fehlen
+              Schichtwerte, gilt die Gesamtwolke. Wetter älter als 60 Minuten gilt als veraltet
+              und zählt nicht als freie Sicht. Ein heller Mond ergänzt nur einen
+              Kontrast-Hinweis, er sperrt nicht. Schnellstatus und Beobachtungsalarm nennen
+              außerdem die Oval-Lage als kurzen Zusatz (Unterkante bei 120 km, mögliche rote
+              Beamer bis rund 250 km). Fehlen Wahrscheinlichkeit, Standort oder Wolken oder sind
+              die Solarwind-Daten älter als 15 Minuten, bleibt die Aussage vorsichtig oder lautet
               „Keine Aussage“; fehlende Werte zählen nie als null. Die Tendenz ist ein
               nachträglicher Vergleich, keine Prognose. Der Schnellstatus ist ein Hinweis und
               kein Warndienst. Zusätzlich zeigt die Oval-Karte und der Schnellstatus die
@@ -2010,7 +2019,11 @@ export default function Home() {
               120 km Höhe als Unterkante und zusätzlich in rund 250 km Höhe für mögliche rote
               Beamer.
               Daraus folgen eine Peilung, ein Himmelsrichtungswort und Höhenangaben über dem
-              Horizont; liegt der Ort im Oval, lautet der Hinweis „Blick nach … oder über den
+              Horizont; ist die Unterkante verdeckt, die 250-km-Höhe aber darüber, nennt die
+              Überschrift direkt die möglichen roten Beamer. Zusätzlich sucht die Karte im
+              Feldstein-Starkov-Oval, ab welchem |Modell-AL| Unterkante und 250-km-Höhe den
+              Horizont überschreiten (Näherung bei jetziger MLT, 18–650 nT, auf 5 nT gerundet).
+              Liegt der Ort im Oval, lautet der Hinweis „Blick nach … oder über den
               Kopf“. Die Kompasshilfe nutzt den Browser-Kompass (webkitCompassHeading oder
               absoluter Geräteausrichtungswinkel), fragt die Berechtigung ab und zeigt die
               Differenz zur Zielpeilung (±15° gelten als passend). Ohne Sensor oder Berechtigung
@@ -2055,8 +2068,11 @@ export default function Home() {
               Tab, solange sie eingeblendet ist;
               die Übersicht zeigt ausgelöste Hinweise. Nach dem Einschalten löst sie
               einmal pro zusammenhängender „Jetzt
-              beobachten“-Phase (Alarm aktiv, dunkel, Wolken unter 80 %, frische Solarwind-Daten)
-              einen Ton (Web Audio, 880/1175 Hz) und Vibration aus. „Alarm testen“ spielt Ton und
+              beobachten“-Phase (Alarm aktiv, dunkel, tiefe Wolken unter 80 % bzw. Gesamtwolken
+              ohne Schichtwerte, Wetter höchstens 60 Minuten alt, frische Solarwind-Daten)
+              einen Ton (Web Audio, 880/1175 Hz) und Vibration aus. Hinweis und optionaler
+              Systemhinweis nennen zusätzlich die Oval-Lage und bei hellem Mond den
+              Kontrast-Hinweis. „Alarm testen“ spielt Ton und
               Vibration sofort; ein optionaler Systemhinweis wird nur nach ausdrücklicher Freigabe
               und nur bei eingeschaltetem Schalter angezeigt (Test hinzufügen). Dafür registriert
               die App nur bei Bedarf einen Service Worker, der lokale Hinweise anzeigt (nötig
@@ -2368,9 +2384,12 @@ export default function Home() {
               Bezugsjahr 2025, 110 km; unter 20° N und auf der Südhalbkugel Dipol-Fallback, Pol
               80,85° N, 72,76° W), Sonnenhöhe, Dämmerung, Mondphase, Mondhöhe und
               Mondbeleuchtung aus einer Astronomie-Näherung (nach Schlyter, keine Ephemeride).
-              Aktuelle Bewölkung, gefühlte Temperatur, Wind und Regen sowie stündliche Werte
-              (Bewölkung, Regen, Regenrisiko, gefühlte Temperatur, Wind) für 3 Tage von
-              Open-Meteo (CC BY 4.0). Gespeicherte Orte (höchstens 5) und die zuletzt gültigen
+              Aktuelle Bewölkung (gesamt und tief/mittel/hoch), gefühlte Temperatur, Wind und
+              Regen sowie stündliche Werte (Bewölkung gesamt und nach Schicht, Regen,
+              Regenrisiko, gefühlte Temperatur, Wind) für 3 Tage von Open-Meteo (CC BY 4.0). Das
+              Wetter wird bei sichtbarem Tab alle 10 Minuten aktualisiert und beim Zurückkehren
+              nachgeholt; Abruf- und Beobachtungszeit werden im Browser gehalten und als Alter
+              angezeigt. Gespeicherte Orte (höchstens 5) und die zuletzt gültigen
               Koordinaten bleiben nur lokal im Browser (localStorage, <code>substorm-places-v1</code>).
               Die Werte sind ein Anhaltspunkt, keine Vorhersage für den Ort.
             </li>
@@ -2580,7 +2599,10 @@ export default function Home() {
               und MLT werden aus einer statischen CGM-Tabelle (Bezugsjahr 2025, 110 km)
               interpoliert; unter 20° N und auf der Südhalbkugel gilt eine Dipol-Näherung. Das
               ist eine Näherung, keine vollständige Feldberechnung. Die Bewölkung ist ein
-              Momentwert von Open-Meteo für den eingegebenen Punkt. Dunkelheit,
+              Momentwert von Open-Meteo für den eingegebenen Punkt, ergänzt um Schichtwerte und
+              einen 6-Stunden-Verlauf aus Stundenwerten. Wetter älter als 60 Minuten oder eine
+              fehlgeschlagene Aktualisierung wird gekennzeichnet und zählt im Schnellstatus nicht
+              als freie Sicht; dünne hohe Wolken können den Himmel schleiern. Dunkelheit,
               Wolken und die Lage im Oval sagen nichts über die tatsächliche Stärke eines
               Substurms oder über lokale Polarlichthelligkeit aus. Die Ortssuche nutzt einen
               GeoNames-Snapshot (Stand 25.12.2026); Namen und Koordinaten sind ohne Gewähr und
@@ -2592,6 +2614,8 @@ export default function Home() {
               der Feldlinien; die Höhenangaben über dem Horizont sind aus der Ovalentfernung in
               120 km Höhe (Unterkante) und rund 250 km Höhe (mögliche rote Beamer) abgeleitet und
               keine Sichtvorhersage. Die
+              Horizont-Schwellen in |Modell-AL| nutzen dasselbe statistische Ovalmodell bei der
+              jetzigen MLT, sind auf 5 nT gerundet und auf 18–650 nT begrenzt. Die
               Oval-Schwelle ist eine Rückwärtssuche im statistischen Ovalmodell bei der jetzigen
               MLT und auf 18–650 nT begrenzt; sie verschiebt sich mit der MLT und sagt keine
               tatsächliche Sichtbarkeit voraus. Der Belichtungsrechner nutzt die NPF- und

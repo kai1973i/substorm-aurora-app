@@ -1,32 +1,24 @@
 "use client";
 
-import type { LocalSkyResult } from "@/lib/local-sky";
 import {
-  computeOvalView,
   formatOvalElevation,
+  formatOvalHorizonAl,
   OVAL_RED_BEAM_HEIGHT_KM,
   OVAL_TARGET_HEIGHT_KM,
+  type OvalViewGuide,
 } from "@/lib/oval-view";
 import CompassGuide from "@/components/CompassGuide";
 
 interface OvalDirectionProps {
-  lat: number;
-  lon: number;
-  result: LocalSkyResult;
+  view: OvalViewGuide;
 }
 
 /**
  * Coarse viewing direction and height of the oval, plus an optional device compass.
  * Clearly labelled as an approximation for framing, not a visibility forecast.
  */
-export default function OvalDirection({ lat, lon, result }: OvalDirectionProps) {
-  const view = computeOvalView({
-    lat,
-    lon,
-    gmLat: result.gmLat,
-    mainBoundary: result.mainBoundary,
-    polewardBoundary: result.polewardBoundary,
-  });
+export default function OvalDirection({ view }: OvalDirectionProps) {
+  const horizonText = formatOvalHorizonAl(view.horizonAl);
 
   return (
     <section
@@ -47,7 +39,7 @@ export default function OvalDirection({ lat, lon, result }: OvalDirectionProps) 
         <p
           className="oval-heights"
           data-oval-heights
-          data-oval-red-beam-visible={view.redBeamVisible === null ? "" : String(view.redBeamVisible)}
+          data-oval-red-beam-visible={String(view.redBeamElevationDeg > 0)}
         >
           <span data-oval-lower-edge>
             Unterkante ({OVAL_TARGET_HEIGHT_KM} km):{" "}
@@ -57,6 +49,11 @@ export default function OvalDirection({ lat, lon, result }: OvalDirectionProps) 
             Mögliche rote Beamer (bis rund {OVAL_RED_BEAM_HEIGHT_KM} km):{" "}
             <strong>{formatOvalElevation(view.redBeamElevationDeg)}</strong>
           </span>
+        </p>
+      ) : null}
+      {horizonText ? (
+        <p className="oval-horizon-al" data-oval-horizon-al>
+          {horizonText}
         </p>
       ) : null}
       {view.targetBearingDeg !== null && view.directionWord !== null ? (

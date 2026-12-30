@@ -4,6 +4,11 @@
  */
 import { geomagneticPoleBearingDeg } from "./local-sky.ts";
 import { CGM_POLE_LAT_DEG, CGM_POLE_LON_DEG } from "./cgm.ts";
+import {
+  STARKOV_AL_MAX,
+  STARKOV_AL_MIN,
+  starkovBoundaryLatitude,
+} from "./auroral-oval.ts";
 
 const DEG = Math.PI / 180;
 const EARTH_RADIUS_KM = 6371;
@@ -46,6 +51,10 @@ function norm360(value: number): number {
   return ((value % 360) + 360) % 360;
 }
 
+function decimalDeg(value: number): string {
+  return Math.abs(value).toFixed(1).replace(".", ",");
+}
+
 export function compassPoint(bearingDeg: number): string {
   const idx = Math.round(norm360(bearingDeg) / 22.5) % 16;
   return COMPASS_16[idx];
@@ -86,10 +95,20 @@ export function formatOvalElevation(elevationDeg: number | null): string {
 
 export type OvalRelation = "equatorward" | "inside" | "poleward" | "unavailable";
 
+/** "above" = already over the horizon; "beyond" = not within model range; number = threshold in nT. */
+export type OvalHorizonAl = number | "above" | "beyond";
+
+export interface OvalHorizonAlThresholds {
+  lowerEdge: OvalHorizonAl;
+  redBeam: OvalHorizonAl;
+}
+
 export interface OvalViewInput {
   lat: number;
   lon: number;
   gmLat: number;
+  /** Magnetic local time at the location in hours; required for |AL| horizon thresholds. */
+  mlt?: number | null;
   mainBoundary: number | null;
   polewardBoundary?: number | null;
 }
@@ -106,14 +125,61 @@ export interface OvalViewGuide {
   visible: boolean | null;
   /** Elevation of possible red beams at 250 km along the same coarse sight line. */
   redBeamElevationDeg: number | null;
-  /** True if the 250 km red-beam height is above the horizon; null when unknown/overhead. */
-  redBeamVisible: boolean | null;
+  /** Coarse model-|AL| values at which the heights clear the horizon; null if not applicable. */
+  horizonAl: OvalHorizonAlThresholds | null;
   headline: string;
   detail: string;
 }
 
 function roundDeg(value: number): number {
   return Math.round(norm360(value));
+}
+
+/** Central angle from the observer to the geometric horizon at the given height. */
+function horizonClearanceDeltaDeg(heightKm: number): number {
+  return Math.acos(EARTH_RADIUS_KM / (EARTH_RADIUS_KM + heightKm)) / DEG;
+}
+
+/**
+ * Scan the Feldstein-Starkov model from 18 to 650 nT |AL| for the first activity
+ * at which the given height clears the horizon along the current viewing line.
+ */
+function horizonAlThreshold(
+  relation: "equatorward" | "poleward",
+  gmLat: number,
+  mlt: number | null,
+  heightKm: number,
+  currentlyVisible: boolean,
+): OvalHorizonAl | null {
+  if (mlt === null || !Number.isFinite(mlt)) return null;
+  if (currentlyVisible) return "above";
+  const maxDelta = horizonClearanceDeltaDeg(heightKm);
+  const boundary = relation === "equatorward" ? 1 : 0;
+  for (let al = STARKOV_AL_MIN; al <= STARKOV_AL_MAX; al++) {
+    const boundaryLat = starkovBoundaryLatitude(al, mlt, boundary);
+    const delta = relation === "equatorward" ? boundaryLat - gmLat : gmLat - boundaryLat;
+    if (delta < maxDelta) return Math.round(al / 5) * 5;
+  }
+  return "beyond";
+}
+
+/** One-line summary of the model-|AL| horizon thresholds for the oval card. */
+export function formatOvalHorizonAl(horizon: OvalHorizonAlThresholds | null): string | null {
+  if (!horizon) return null;
+  if (horizon.lowerEdge === "above" && horizon.redBeam === "above") {
+    return "Unterkante und rote Beamer stehen bereits über dem Horizont.";
+  }
+  const describe = (name: string, threshold: OvalHorizonAl): string => {
+    if (threshold === "above") return `${name} schon über dem Horizont`;
+    if (threshold === "beyond") {
+      return `${name} auch bei ${STARKOV_AL_MAX} nT |AL| nicht über dem Horizont`;
+    }
+    return `${name} ab ca. ${threshold} nT |AL| über dem Horizont`;
+  };
+  return (
+    `Horizont-Schwelle (Näherung bei jetziger MLT): ${describe("Unterkante", horizon.lowerEdge)}; ` +
+    `${describe("rote Beamer", horizon.redBeam)}.`
+  );
 }
 
 /**
@@ -131,6 +197,7 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     typeof input.polewardBoundary === "number" && Number.isFinite(input.polewardBoundary)
       ? input.polewardBoundary
       : null;
+  const mlt = typeof input.mlt === "number" && Number.isFinite(input.mlt) ? input.mlt : null;
 
   const unavailable = (headline: string, detail: string): OvalViewGuide => ({
     relation: "unavailable",
@@ -140,7 +207,7 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     elevationDeg: null,
     visible: null,
     redBeamElevationDeg: null,
-    redBeamVisible: null,
+    horizonAl: null,
     headline,
     detail,
   });
@@ -167,7 +234,11 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     return unavailable("Keine Richtungsangabe verfügbar.", "Bitte gültige Koordinaten eingeben.");
   }
 
-  const targetAt = (bearingDeg: number, deltaDeg: number, relation: OvalRelation): OvalViewGuide => {
+  const targetAt = (
+    bearingDeg: number,
+    deltaDeg: number,
+    relation: "equatorward" | "poleward",
+  ): OvalViewGuide => {
     const bearing = roundDeg(bearingDeg);
     const word = directionWord(bearing);
     const point = compassPoint(bearing);
@@ -177,6 +248,25 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
       return unavailable("Keine Richtungsangabe verfügbar.", "Der Winkel konnte nicht berechnet werden.");
     }
     const visible = elev > 0;
+    const redBeamVisible = redElev > 0;
+    const lowerHorizon = horizonAlThreshold(
+      relation,
+      gmLat,
+      mlt,
+      OVAL_TARGET_HEIGHT_KM,
+      visible,
+    );
+    const redHorizon = horizonAlThreshold(
+      relation,
+      gmLat,
+      mlt,
+      OVAL_RED_BEAM_HEIGHT_KM,
+      redBeamVisible,
+    );
+    const horizonAl =
+      lowerHorizon && redHorizon
+        ? { lowerEdge: lowerHorizon, redBeam: redHorizon }
+        : null;
     const deltaText = deltaDeg.toFixed(1).replace(".", ",");
     const baseDetail =
       `Näherung: Ziel ist die Ovalkante bei deiner magnetischen Ortszeit in ${OVAL_TARGET_HEIGHT_KM} km Höhe ` +
@@ -184,6 +274,12 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
       `Mögliche rote Beamer reichen teils bis rund ${OVAL_RED_BEAM_HEIGHT_KM} km Höhe; dadurch kann Polarlicht früher über dem Horizont erscheinen. ` +
       "Keine Sichtvorhersage.";
     if (!visible) {
+      const headline = redBeamVisible
+        ? `Richtung ${word} (${bearing}°): Unterkante verdeckt (${formatOvalElevation(elev)}), ` +
+          (redElev < 0.05
+            ? "rote Beamer könnten knapp über dem Horizont liegen."
+            : `rote Beamer könnten bis ${decimalDeg(redElev)}° über dem Horizont reichen.`)
+        : `Richtung ${word} (${bearing}°): Unterkante (${OVAL_TARGET_HEIGHT_KM} km) und rote Beamer liegen unter dem Horizont.`;
       return {
         relation,
         targetBearingDeg: bearing,
@@ -192,8 +288,8 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
         elevationDeg: +elev.toFixed(1),
         visible: false,
         redBeamElevationDeg: +redElev.toFixed(1),
-        redBeamVisible: redElev > 0,
-        headline: `Richtung ${word} (${bearing}°): Die Unterkante (${OVAL_TARGET_HEIGHT_KM} km) liegt ${formatOvalElevation(elev)}.`,
+        horizonAl,
+        headline,
         detail: baseDetail,
       };
     }
@@ -209,7 +305,7 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
       elevationDeg: +elev.toFixed(1),
       visible: true,
       redBeamElevationDeg: +redElev.toFixed(1),
-      redBeamVisible: redElev > 0,
+      horizonAl,
       headline: `Blick nach ${word} (${bearing}°), ${elevText}.`,
       detail: baseDetail,
     };
@@ -233,7 +329,7 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     elevationDeg: null,
     visible: true,
     redBeamElevationDeg: null,
-    redBeamVisible: null,
+    horizonAl: null,
     headline: `Blick nach ${word} (${bearing}°) oder über den Kopf – das Oval steht hoch am Himmel bis zum Zenit.`,
     detail:
       "Näherung: Dein Ort liegt im Bereich des Ovals. Schau nach Norden und über den Kopf; bei Aktivität sind auch andere Himmelsrichtungen möglich. Keine Sichtvorhersage.",

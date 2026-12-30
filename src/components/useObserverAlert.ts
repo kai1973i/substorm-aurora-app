@@ -203,6 +203,7 @@ export function useObserverAlert(
   verdict: QuickVerdict | null,
   preWarningSample: BzPreWarningSample | null = null,
   storedSettings: Pick<AlertSettings, "observerAlert" | "bzPreWarning" | "systemNotify"> | null = null,
+  alertContext: string | null = null,
 ): ObserverAlertApi {
   const [state, setState] = useState<ObserverAlertState>(createObserverAlertState);
   const stateRef = useRef(state);
@@ -433,10 +434,14 @@ export function useObserverAlert(
           setNotifyPermission(Notification.permission);
           setNotifyEnabled(false);
         } else {
-          void showSystemNotification(
-            "Polarlicht: Jetzt beobachten",
-            "Alarm aktiv, dunkel und nicht stark bewölkt. Jetzt lohnt ein Blick nach draußen.",
-          ).then((result) => {
+          const alertBody = [
+            "Alarm aktiv, dunkel und nicht stark bewölkt.",
+            alertContext,
+            "Jetzt lohnt ein Blick nach draußen.",
+          ]
+            .filter(Boolean)
+            .join(" ");
+          void showSystemNotification("Polarlicht: Jetzt beobachten", alertBody).then((result) => {
             if (result !== "failed") {
               setNotifyError(null);
               return;
@@ -452,7 +457,7 @@ export function useObserverAlert(
         }
       }
     }
-  }, [verdict, state.armed, visibleTick, notifyEnabled]);
+  }, [verdict, state.armed, visibleTick, notifyEnabled, alertContext]);
 
   const preObservedAt = preWarningSample?.observedAtMs ?? null;
   const preBz = preWarningSample?.bzGsm ?? null;

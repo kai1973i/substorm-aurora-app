@@ -5,14 +5,21 @@ import type { AuroralOval } from "@/lib/auroral-oval";
 import {
   computeLocalSky,
   isValidCoordinates,
+  moonInfo,
   type LocalSkyResult,
+  type MoonInfo,
 } from "@/lib/local-sky";
+import { computeNightWindows, type NightWindowsResult } from "@/lib/night-windows";
 import {
-  computeNightWindows,
-  type HourlyWeatherPoint,
-  type NightWindowsResult,
-} from "@/lib/night-windows";
+  WEATHER_REFRESH_MS,
+  isWeatherStale,
+  parseOpenMeteoWeather,
+  weatherAgeMinutes as weatherAgeFromTimestamps,
+  type LocalHourlyWeatherPoint,
+  type ParsedLocalWeather,
+} from "@/lib/local-weather";
 import { classifyOvalPosition, type OvalPosition } from "@/lib/oval-position";
+import { computeOvalView, type OvalViewGuide } from "@/lib/oval-view";
 import { computeOvalReach, type OvalReachResult } from "@/lib/oval-threshold";
 import {
   PLACES_STORAGE_KEY,
@@ -40,16 +47,27 @@ export interface LocalConditionsState {
   geoLoading: boolean;
   locate: () => void;
   cloud: number | null;
+  /** Current cloud layers in percent (Open-Meteo), null when unavailable. */
+  cloudLowPct: number | null;
+  cloudMidPct: number | null;
+  cloudHighPct: number | null;
   cloudError: string | null;
   cloudLoading: boolean;
+  /** Age of the current weather observation in whole minutes, null if unknown. */
+  weatherAgeMinutes: number | null;
+  /** True if weather is older than the stale limit (60 minutes). */
+  weatherStale: boolean;
   /** Current Open-Meteo values (null when unavailable). */
   apparentTempC: number | null;
   windKmh: number | null;
   precipMm: number | null;
-  /** Hourly Open-Meteo values for the clear/dark photography windows. */
-  weatherHourly: HourlyWeatherPoint[];
+  /** Hourly Open-Meteo values for the clear/dark photography windows and cloud trend. */
+  weatherHourly: LocalHourlyWeatherPoint[];
   nowMs: number;
+  moon: MoonInfo | null;
   result: LocalSkyResult | null;
+  /** Coarse viewing direction, heights and horizon thresholds for the oval card. */
+  ovalView: OvalViewGuide | null;
   /** Plain-language position of the location relative to the northern oval. */
   ovalPosition: OvalPosition | null;
   /** Model-AL thresholds at which diffuse light and main oval reach the place (approximation). */
@@ -66,13 +84,24 @@ export interface LocalConditionsState {
   removePlace: (id: string) => void;
 }
 
-interface ParsedWeather {
-  cloud: number | null;
-  apparentTempC: number | null;
-  windKmh: number | null;
-  precipMm: number | null;
-  hourly: HourlyWeatherPoint[];
+interface WeatherState {
+  locationKey: string | null;
+  data: ParsedLocalWeather | null;
+  loading: boolean;
+  error: string | null;
+  fetchedAtMs: number | null;
 }
+
+const EMPTY_WEATHER: WeatherState = {
+  locationKey: null,
+  data: null,
+  loading: false,
+  error: null,
+  fetchedAtMs: null,
+};
+
+const INITIAL_WEATHER: WeatherState = { ...EMPTY_WEATHER, loading: true };
+const NO_HOURLY: LocalHourlyWeatherPoint[] = [];
 
 function parseCoordinate(text: string): number {
   return Number(text.replace(",", "."));
@@ -80,59 +109,6 @@ function parseCoordinate(text: string): number {
 
 function formatCoordInput(value: number): string {
   return String(+value.toFixed(4));
-}
-
-function finiteOrNull(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function arrayNumber(raw: unknown, index: number): number | null {
-  if (!Array.isArray(raw)) return null;
-  return finiteOrNull(raw[index]);
-}
-
-function parseMeteoTime(raw: string): number {
-  // With timezone=UTC Open-Meteo returns local ISO strings without a suffix.
-  return Date.parse(/[Zz]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw}Z`);
-}
-
-function parseOpenMeteo(payload: unknown): ParsedWeather | null {
-  if (typeof payload !== "object" || payload === null) return null;
-  const data = payload as {
-    current?: Record<string, unknown>;
-    hourly?: Record<string, unknown>;
-  };
-  const current = data.current;
-  if (!current) return null;
-  const cloud = finiteOrNull(current.cloud_cover);
-  if (cloud === null) return null;
-
-  const hourlyRaw = data.hourly;
-  const hourly: HourlyWeatherPoint[] = [];
-  if (hourlyRaw && Array.isArray(hourlyRaw.time)) {
-    const times = hourlyRaw.time;
-    for (let i = 0; i < times.length; i++) {
-      const rawTime = times[i];
-      if (typeof rawTime !== "string") continue;
-      const timeMs = parseMeteoTime(rawTime);
-      if (!Number.isFinite(timeMs)) continue;
-      hourly.push({
-        timeMs,
-        cloudPct: arrayNumber(hourlyRaw.cloud_cover, i),
-        precipMm: arrayNumber(hourlyRaw.precipitation, i),
-        precipProbPct: arrayNumber(hourlyRaw.precipitation_probability, i),
-        apparentTempC: arrayNumber(hourlyRaw.apparent_temperature, i),
-        windKmh: arrayNumber(hourlyRaw.wind_speed_10m, i),
-      });
-    }
-  }
-  return {
-    cloud,
-    apparentTempC: finiteOrNull(current.apparent_temperature),
-    windKmh: finiteOrNull(current.wind_speed_10m),
-    precipMm: finiteOrNull(current.precipitation),
-    hourly,
-  };
 }
 
 function makePlaceId(): string {
@@ -148,9 +124,10 @@ function makePlaceId(): string {
 
 /**
  * Shared local conditions for the Live tab: location inputs, saved places (local),
- * browser geolocation, current weather and hourly cloud/precipitation/feels-like/wind
- * from Open-Meteo, and local sky geometry. Used by the quick status, "Lokale
- * Sichtbarkeit", the photography windows and the viewing-direction guide.
+ * browser geolocation, current weather (with cloud layers and refresh/staleness) and
+ * hourly cloud/precipitation/feels-like/wind from Open-Meteo, local sky geometry,
+ * moon and the oval viewing guide. Used by the quick status, "Lokale Sichtbarkeit",
+ * the photography windows and the viewing-direction guide.
  */
 export function useLocalConditions(oval: OvalWithTime | null): LocalConditionsState {
   // Same default as before: Helsinki area. Replaced by locally saved coordinates on mount.
@@ -161,13 +138,9 @@ export function useLocalConditions(oval: OvalWithTime | null): LocalConditionsSt
 
   const [geoError, setGeoError] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
-  const [cloud, setCloud] = useState<number | null>(null);
-  const [cloudError, setCloudError] = useState<string | null>(null);
-  const [cloudLoading, setCloudLoading] = useState(true);
-  const [apparentTempC, setApparentTempC] = useState<number | null>(null);
-  const [windKmh, setWindKmh] = useState<number | null>(null);
-  const [precipMm, setPrecipMm] = useState<number | null>(null);
-  const [weatherHourly, setWeatherHourly] = useState<HourlyWeatherPoint[]>([]);
+  const [weather, setWeather] = useState<WeatherState>(INITIAL_WEATHER);
+  const [weatherRefreshTick, setWeatherRefreshTick] = useState(0);
+  const lastWeatherRequestAtRef = useRef(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const placesRef = useRef(placesState);
   placesRef.current = placesState;
@@ -251,27 +224,21 @@ export function useLocalConditions(oval: OvalWithTime | null): LocalConditionsSt
 
   useEffect(() => {
     if (!valid) {
-      setCloud(null);
-      setCloudError(null);
-      setCloudLoading(false);
-      setApparentTempC(null);
-      setWindKmh(null);
-      setPrecipMm(null);
-      setWeatherHourly([]);
+      setWeather(EMPTY_WEATHER);
       return;
     }
+    const locationKey = `${lat},${lon}`;
     const controller = new AbortController();
-    setCloud(null);
-    setCloudError(null);
-    setCloudLoading(true);
-    setApparentTempC(null);
-    setWindKmh(null);
-    setPrecipMm(null);
-    setWeatherHourly([]);
+    lastWeatherRequestAtRef.current = Date.now();
+    setWeather((prev) =>
+      prev.locationKey === locationKey
+        ? { ...prev, loading: true, error: null }
+        : { ...EMPTY_WEATHER, locationKey, loading: true },
+    );
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      "&current=cloud_cover,apparent_temperature,wind_speed_10m,precipitation" +
-      "&hourly=cloud_cover,precipitation,precipitation_probability,apparent_temperature,wind_speed_10m" +
+      "&current=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,apparent_temperature,wind_speed_10m,precipitation" +
+      "&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,precipitation_probability,apparent_temperature,wind_speed_10m" +
       "&forecast_days=3&timezone=UTC";
     fetch(url, { signal: controller.signal })
       .then((res) => {
@@ -279,29 +246,48 @@ export function useLocalConditions(oval: OvalWithTime | null): LocalConditionsSt
         return res.json() as Promise<unknown>;
       })
       .then((json) => {
-        const parsed = parseOpenMeteo(json);
-        if (!parsed || parsed.cloud === null) {
-          throw new Error("Keine Bewölkung in der Antwort");
-        }
-        setCloud(parsed.cloud);
-        setApparentTempC(parsed.apparentTempC);
-        setWindKmh(parsed.windKmh);
-        setPrecipMm(parsed.precipMm);
-        setWeatherHourly(parsed.hourly);
-        setCloudLoading(false);
+        const parsed = parseOpenMeteoWeather(json);
+        if (!parsed) throw new Error("Keine Bewölkung in der Antwort");
+        setWeather({
+          locationKey,
+          data: parsed,
+          loading: false,
+          error: null,
+          fetchedAtMs: Date.now(),
+        });
       })
       .catch((e: unknown) => {
         if (controller.signal.aborted) return;
-        setCloud(null);
-        setApparentTempC(null);
-        setWindKmh(null);
-        setPrecipMm(null);
-        setWeatherHourly([]);
-        setCloudLoading(false);
-        setCloudError(e instanceof Error ? e.message : "Unbekannter Fehler");
+        const message = e instanceof Error ? e.message : "Unbekannter Fehler";
+        setWeather((prev) => {
+          if (prev.locationKey === locationKey && prev.data !== null) {
+            return { ...prev, loading: false, error: message };
+          }
+          return { ...EMPTY_WEATHER, locationKey, loading: false, error: message };
+        });
       });
     return () => controller.abort();
-  }, [lat, lon, valid]);
+  }, [lat, lon, valid, weatherRefreshTick]);
+
+  // Refresh weather every 10 minutes while the tab is visible and catch up on return.
+  useEffect(() => {
+    if (!valid) return;
+    const maybeRefresh = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastWeatherRequestAtRef.current >= WEATHER_REFRESH_MS) {
+        setWeatherRefreshTick((value) => value + 1);
+      }
+    };
+    const timer = window.setInterval(maybeRefresh, 60_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") maybeRefresh();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [valid]);
 
   const locate = () => {
     if (!("geolocation" in navigator)) {
@@ -334,6 +320,26 @@ export function useLocalConditions(oval: OvalWithTime | null): LocalConditionsSt
     [valid, lat, lon, nowMs, oval],
   );
 
+  const moon = useMemo(
+    () => (valid ? moonInfo(lat, lon, nowMs) : null),
+    [valid, lat, lon, nowMs],
+  );
+
+  const ovalView = useMemo(
+    () =>
+      result
+        ? computeOvalView({
+            lat,
+            lon,
+            gmLat: result.gmLat,
+            mlt: result.mlt,
+            mainBoundary: result.mainBoundary,
+            polewardBoundary: result.polewardBoundary,
+          })
+        : null,
+    [result, lat, lon],
+  );
+
   const ovalPosition = useMemo(
     () =>
       result
@@ -356,9 +362,16 @@ export function useLocalConditions(oval: OvalWithTime | null): LocalConditionsSt
     [result, lat],
   );
 
+  const weatherHourly = weather.data?.hourly ?? NO_HOURLY;
   const nightWindows = useMemo(
     () => (valid ? computeNightWindows({ lat, lon, nowMs, hourly: weatherHourly }) : null),
     [valid, lat, lon, nowMs, weatherHourly],
+  );
+
+  const weatherAge = weatherAgeFromTimestamps(
+    nowMs,
+    weather.fetchedAtMs,
+    weather.data?.observedAtMs ?? null,
   );
 
   return {
@@ -372,15 +385,22 @@ export function useLocalConditions(oval: OvalWithTime | null): LocalConditionsSt
     geoError,
     geoLoading,
     locate,
-    cloud,
-    cloudError,
-    cloudLoading,
-    apparentTempC,
-    windKmh,
-    precipMm,
+    cloud: weather.data?.cloud ?? null,
+    cloudLowPct: weather.data?.cloudLowPct ?? null,
+    cloudMidPct: weather.data?.cloudMidPct ?? null,
+    cloudHighPct: weather.data?.cloudHighPct ?? null,
+    cloudError: weather.error,
+    cloudLoading: weather.loading,
+    weatherAgeMinutes: weatherAge,
+    weatherStale: isWeatherStale(weatherAge),
+    apparentTempC: weather.data?.apparentTempC ?? null,
+    windKmh: weather.data?.windKmh ?? null,
+    precipMm: weather.data?.precipMm ?? null,
     weatherHourly,
     nowMs,
+    moon,
     result,
+    ovalView,
     ovalPosition,
     ovalReach,
     nightWindows,

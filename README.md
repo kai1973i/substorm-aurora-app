@@ -96,8 +96,12 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      beobachten“, „Bereit halten“, „Kein gutes Fenster“, „Keine Aussage“), 60-Minuten-
      Wahrscheinlichkeit des Modells 3.0.0 mit Alarmstatus gegen die gewählte Schwelle, Tendenz
      (aktueller Modellwert gegen denselben Modellwert auf Daten von vor 60 Minuten; ±2 %-Punkte
-     gelten als stabil), Dunkelheit (Sonne unter −6°), aktuelle Bewölkung von Open-Meteo (ab
-     80 % verdeckt) und Datenalter. Er nutzt den gewählten Ort (gespeicherte Orte oder Standort
+     gelten als stabil), Dunkelheit (Sonne unter −6°), aktuelle Bewölkung von Open-Meteo
+     (tiefe Wolken ab 80 % oder Gesamtwolken ab 80 %, wenn keine Schichtwerte vorliegen; Wetter
+     älter als 60 Minuten gilt als veraltet und zählt nicht als freie Sicht), einen
+     Mondhinweis bei hellem Mond (nur geringerer Kontrast, kein Ausschluss), die Oval-Lage als
+     kurzen Zusatz (Unterkante bei 120 km, mögliche rote Beamer bis rund 250 km) und
+     Datenalter. Er nutzt den gewählten Ort (gespeicherte Orte oder Standort
      aus „Lokale Sichtbarkeit“). Standortabfrage und Standortwechsel liegen im Untertab „Vor
      Ort“, die Alarm- und Schwelleneinstellungen unter „Einstellungen“. Fehlende Werte,
      ungültige Koordinaten oder Solarwind-Daten älter als 15 Minuten ergeben nie „Jetzt
@@ -117,8 +121,11 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      zum Polarlicht-Oval ist eine Näherung (CGM-Pol 83,71° N, 276,51° O, Bezugsjahr 2025,
      110 km, gerade Peilung, Ovalgrenze nach Feldstein-Starkov in 120 km Höhe): Peilung,
      Himmelsrichtungswort und Höhe über dem Horizont für die Unterkante (120 km) sowie
-     zusätzlich für mögliche rote Beamer bis rund 250 km Höhe; innerhalb des Ovals „Blick nach …
-     oder über den Kopf“, auf der
+     zusätzlich für mögliche rote Beamer bis rund 250 km Höhe. Ist die Unterkante verdeckt,
+     aber die 250-km-Höhe darüber, nennt die Überschrift direkt die möglichen roten Beamer.
+     Zusätzlich sucht die Karte im Feldstein-Starkov-Oval, ab welchem |Modell-AL| Unterkante und
+     250-km-Höhe den Horizont überschreiten (Näherung bei jetziger MLT, 18–650 nT, auf 5 nT
+     gerundet). Innerhalb des Ovals „Blick nach … oder über den Kopf“, auf der
      Südhalbkugel ohne Oval keine Richtungsangabe. Die Kompasshilfe nutzt
      `webkitCompassHeading` oder den absoluten Geräteausrichtungswinkel, fragt die Berechtigung
      ab und zeigt „X° nach rechts/links“ („Passt“ bei ±15°); ohne Sensor oder Freigabe erscheint
@@ -217,8 +224,12 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      Breite (CGM) und magnetische Ortszeit des Standorts im Vergleich zum Oval (statische
      Tabelle, Bezugsjahr 2025, 110 km; unter 20° N und auf der Südhalbkugel Dipol-Fallback),
      Sonnenhöhe (Dunkelheit),
-     aktuelle Bewölkung, gefühlte Temperatur, Wind und Regen von Open-Meteo, Himmelsrichtung
-     zum Oval mit Kompasshilfe sowie Ortsverwaltung. Standort per Ortssuche, Eingabe oder
+     aktuelle Bewölkung (gesamt und tief/mittel/hoch), Wolkenverlauf der nächsten 6 Stunden,
+     Wetterstand mit Alter und regelmäßiger Aktualisierung (alle 10 Minuten bei sichtbarem Tab,
+     beim Zurückkehren nachgeholt; älter als 60 Minuten gilt als veraltet), gefühlte
+     Temperatur, Wind und Regen von Open-Meteo, Mondphase/-höhe/-beleuchtung mit
+     Kontrast-Hinweis bei hellem Mond, Himmelsrichtung zum Oval mit Kompasshilfe sowie
+     Ortsverwaltung. Standort per Ortssuche, Eingabe oder
      Browser-Freigabe (Standard 60,17° N, 24,94° O); dieselben Angaben nutzt der Schnellstatus.
      Die Ortssuche nutzt einen GeoNames-Auszug (CC BY 4.0, Stand 25.12.2026) als lokale JSON:
      73.832 Orte, einmal beim ersten Suchen geladen, danach im Browser durchsucht (keine
@@ -664,12 +675,16 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   Abdeckung, Labels, Status, Parser, Prüfdatei). `tests/storm-demo.test.ts` prüft die
   Demo-Auswahl (G3/G4/G5), die Archivzuordnung und die abgeleiteten Werte gegen die Archivdateien.
   `tests/outdoor-status.test.ts` prüft den Schnellstatus samt Grenzfällen (fehlende Werte,
-  Datenalter, Schwellen, Tag/Wolken), Dimmer- und Nachtmodus-Einstellungen mit Boot-Skript
+  Datenalter, Schwellen, Tag/Wolken, Wolkenschichten, veraltetes Wetter, Oval-Zusatz und
+  Mondhinweis), Dimmer- und Nachtmodus-Einstellungen mit Boot-Skript
   sowie die lokale Himmelsgeometrie; `tests/alert-settings.test.ts` prüft die lokalen
   Warn-Einstellungen (Standardwerte, tolerantes Parsen, erlaubte Schwellen, Normalisierung);
-  `tests/live-windmi.test.ts` prüft die 60-Minuten-Tendenz.
-  `tests/outdoor-photo.test.ts` prüft Mondphase und -höhe, Dämmerung, Himmelsrichtung und
-  Kompasspunkt, gespeicherte Orte (Prüfung, Limit 5, Auswahl, Löschen, Parsen), die
+  `tests/local-weather.test.ts` prüft Open-Meteo-Parsing (Schichten), Wetteralter,
+  Schichtentext, Blockierregel und 6-Stunden-Verlauf; `tests/live-windmi.test.ts` prüft die
+  60-Minuten-Tendenz.
+  `tests/outdoor-photo.test.ts` prüft Mondphase und -höhe, Dämmerung, Himmelsrichtung,
+  rote Beamer, Horizont-Schwellen und Kompasspunkt, gespeicherte Orte (Prüfung, Limit 5,
+  Auswahl, Löschen, Parsen), die
   Nachtfenster (Kriterien, Grenzwerte, Lücken, laufendes Fenster, Polartag/-nacht), den
   Beobachtungsalarm (einmal pro Phase, versteckter Tab, Reset), die Bz-Vorwarnung (Schwellen,
   Hysterese, versteckter Tab, veraltete Daten, Formatierung) und den Belichtungsrechner
@@ -742,9 +757,12 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   Dipol-MLT hatte ein umgekehrtes Vorzeichen). Dazu Sonnenhöhe, Dämmerung in
   5-Minuten-Schritten, Mondphase/-höhe/-beleuchtung (Schlyter-Näherung), Peilung zum CGM-Pol,
   Vergleich mit den Ovalgrenzen (`src/lib/oval-position.ts`) sowie aktuelle und stündliche
-  Open-Meteo-Werte (Bewölkung, Regen, Regenrisiko, gefühlte Temperatur, Wind; CORS, ohne
-  Schlüssel). Standort per Ortssuche, Eingabe oder Browser-Freigabe, Standard 60,17° N,
-  24,94° O.
+  Open-Meteo-Werte (Bewölkung gesamt und nach Schicht, Regen, Regenrisiko, gefühlte Temperatur,
+  Wind; CORS, ohne Schlüssel). Wetter wird bei sichtbarem Tab alle 10 Minuten aktualisiert,
+  beim Zurückkehren nachgeholt; Abruf- und Beobachtungszeit werden gespeichert, ein Alter über
+  60 Minuten gilt als veraltet. `src/lib/local-weather.ts` parst die Werte und liefert
+  Schichtentext, Blockierregel (tiefe Wolken bevorzugt), Altersformat und den 6-Stunden-Verlauf.
+  Standort per Ortssuche, Eingabe oder Browser-Freigabe, Standard 60,17° N, 24,94° O.
 - `src/lib/place-search.ts` und `src/components/PlaceSearch.tsx`: lokale Ortssuche über
   `public/data/places.json`. Faltet Groß-/Kleinschreibung und Diakritika (z. B. ø→o, ß→ss,
   æ→ae), rankt exakten Namen, Präfix, Wortanfang und Teilstring; Alternativnamen (Deutsch,
@@ -763,8 +781,9 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   nur im UI verwendet, nie für Berechnungen, Buckets, Archive oder Testfenster.
 - `src/lib/oval-view.ts`, `src/components/OvalDirection.tsx` und
   `src/components/CompassGuide.tsx`: Näherung für Himmelsrichtung und Höhe zum Oval (Unterkante
-  120 km, mögliche rote Beamer bis rund 250 km), Kompasshilfe mit Berechtigung, 3-s-Timeout und
-  Differenzanzeige.
+  120 km, mögliche rote Beamer bis rund 250 km, Modell-|AL|-Horizontschwellen aus dem
+  Feldstein-Starkov-Oval bei jetziger MLT, 18–650 nT, auf 5 nT gerundet, ohne Aussage ohne
+  MLT), Kompasshilfe mit Berechtigung, 3-s-Timeout und Differenzanzeige.
 - `src/lib/night-windows.ts` und `src/components/NightWindowsCard.tsx`: Fotografie-Fenster aus
   stündlichen Wetterwerten mit den Kriterien Sonne < −18°, Wolken ≤ 50 %, Regen ≤ 0,1 mm,
   Regenrisiko ≤ 50 %; Lücken zählen nie als klar.
@@ -788,8 +807,11 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   (NPF- und 500-Regel, Sensorformate, Pixelgröße, Dämmerungs-/Mond-Einordnung, ISO- und
   Blendenhinweise; reine Näherung).
 - `src/lib/outdoor-status.ts` und `src/components/QuickStatus.tsx`: Schnellstatus „Jetzt
-  beobachten?“; reine Regel `deriveQuickStatus` (Alarm, Dunkelheit unter −6°, Bewölkung ab
-  80 %, erhöhte Wahrscheinlichkeit ab 15 %, Datenalter über 15 Minuten ohne Aussage).
+  beobachten?“; reine Regel `deriveQuickStatus` (Alarm, Dunkelheit unter −6°, tiefe Wolken ab
+  80 % oder Gesamtwolken als Rückfall, Wetter älter als 60 Minuten als veraltet, erhöhte
+  Wahrscheinlichkeit ab 15 %, Datenalter über 15 Minuten ohne Aussage). Dazu kurzer
+  Oval-Zusatz (Unterkante/rote Beamer) für Verdikt und Alarm sowie ein Kontrast-Hinweis bei
+  hellem Mond, der nie blockiert.
   `src/lib/live.ts` liefert dafür `probabilityTrend` (Modellwert auf Daten von vor 60 Minuten,
   gleiches Modell 3.0.0, keine neue Prognose). `src/components/LiveRefreshBar.tsx` enthält die
   Aktualisierungsleiste der Live-Ansicht; `OnsetLiveSection` wird erst beim Öffnen des
@@ -1223,12 +1245,16 @@ aufgerufen.
 - Die lokale Sichtbarkeit ist eine Näherung: CGM-Breite und MLT werden aus einer statischen
   Tabelle (Bezugsjahr 2025, 110 km) interpoliert; unter 20° N und auf der Südhalbkugel gilt ein
   Dipol-Fallback. Das ist keine vollständige Feldberechnung. Sonnenhöhe ist eine einfache
-  Rechnung, Bewölkung ein Momentwert von Open-Meteo. Sie ist keine Vorhersage für einen Ort und
-  ersetzt keine Wettervorhersage. Die Ortssuche nutzt einen GeoNames-Snapshot (Stand
-  25.12.2026); Namen und Koordinaten sind ohne Gewähr und werden nicht live abgefragt.
+  Rechnung, Bewölkung ein Momentwert von Open-Meteo mit Schichtwerten und 6-Stunden-Verlauf aus
+  Stundenwerten. Wetter älter als 60 Minuten oder eine fehlgeschlagene Aktualisierung wird
+  gekennzeichnet und zählt im Schnellstatus nicht als freie Sicht. Sie ist keine Vorhersage
+  für einen Ort und ersetzt keine Wettervorhersage. Die Ortssuche nutzt einen GeoNames-Snapshot
+  (Stand 25.12.2026); Namen und Koordinaten sind ohne Gewähr und werden nicht live abgefragt.
 - Himmelsrichtung, Kompass und Fotografie-Fenster sind Näherungen: gerade Peilung zum CGM-Pol
   statt Ausbreitung entlang der Feldlinien, Höhen aus der Ovalentfernung für die Unterkante
-  (120 km) und mögliche rote Beamer (bis rund 250 km; keine Sichtvorhersage), Kompasswerte
+  (120 km) und mögliche rote Beamer (bis rund 250 km; keine Sichtvorhersage). Die
+  Horizont-Schwellen in |Modell-AL| nutzen dasselbe statistische Feldstein-Starkov-Oval bei der
+  jetzigen MLT, sind auf 5 nT gerundet und auf 18–650 nT begrenzt. Kompasswerte
   hängen vom Gerät und seiner Kalibrierung ab. Die Fenster
   nutzen stündliche Open-Meteo-Werte und eine Astronomie-Näherung für Sonne und Mond; sie sind
   keine Minute-für-Minute-Vorhersage und keine Sichtgarantie. Fehlende Stundenwerte werden
@@ -1256,9 +1282,12 @@ aufgerufen.
   Er nutzt die 60-Minuten-Wahrscheinlichkeit des Modells 3.0.0 (nicht die v5-Onset-Kachel),
   die gewählte Schwelle, Sonnenhöhe und aktuelle Bewölkung am Standort aus „Lokale
   Sichtbarkeit“ (Standard Helsinki, änderbar per Eingabe oder Browser-Standort). Wolken sind
-  ein Momentwert von Open-Meteo, keine Prognose; Bewölkung ab 80 % und Sonnenhöhe ab −6°
-  sperren das Fenster. Fehlende Werte, ungültige Koordinaten oder Solarwind-Daten älter als
-  15 Minuten führen zu „Bereit halten“ oder „Keine Aussage“, nie zu „Jetzt beobachten“.
+  ein Momentwert von Open-Meteo, keine Prognose; tiefe Wolken ab 80 % (oder Gesamtwolken ohne
+  Schichtwerte), Wetter älter als 60 Minuten und Sonnenhöhe ab −6° sperren das Fenster. Ein
+  heller Mond ergänzt nur einen Kontrast-Hinweis. Der kurze Oval-Zusatz (Unterkante, rote
+  Beamer) ist eine Näherung und keine Sichtgarantie. Fehlende Werte, ungültige Koordinaten
+  oder Solarwind-Daten älter als 15 Minuten führen zu „Bereit halten“ oder „Keine Aussage“,
+  nie zu „Jetzt beobachten“.
   Nachtmodus und Dimmer ändern nur die Anzeige dieser Seite; der Dimmer dunkelt nicht die
   Systemhelligkeit. „Bildschirm wach halten“ funktioniert nur bei sichtbarem Tab,
   unterstütztem Browser und kann vom Browser oder Betriebssystem abgelehnt werden; es erhöht

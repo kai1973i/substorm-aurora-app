@@ -14,6 +14,7 @@ import {
   computeOvalView,
   directionWord,
   formatOvalElevation,
+  formatOvalHorizonAl,
   OVAL_RED_BEAM_HEIGHT_KM,
   OVAL_TARGET_HEIGHT_KM,
   ovalElevationDeg,
@@ -182,6 +183,7 @@ test("oval viewing guide gives bearing, compass point, elevation and honest limi
     lat: 60.17,
     lon: 24.94,
     gmLat: helsinki!.gmLat,
+    mlt: helsinki!.mlt,
     mainBoundary: helsinki!.mainBoundary,
     polewardBoundary: helsinki!.polewardBoundary,
   });
@@ -190,7 +192,9 @@ test("oval viewing guide gives bearing, compass point, elevation and honest limi
   assert.equal(view.compassPoint, "N");
   assert.ok(view.elevationDeg !== null && view.elevationDeg > 0 && view.elevationDeg < 60);
   assert.ok(view.redBeamElevationDeg !== null && view.redBeamElevationDeg > view.elevationDeg!);
-  assert.equal(view.redBeamVisible, true);
+  assert.equal(view.horizonAl?.lowerEdge, "above");
+  assert.equal(view.horizonAl?.redBeam, "above");
+  assert.match(formatOvalHorizonAl(view.horizonAl)!, /bereits über dem Horizont/);
   assert.match(view.detail, /Näherung/);
   assert.match(view.detail, /120 km/);
   assert.match(view.detail, /rote Beamer reichen teils bis rund 250 km/);
@@ -201,26 +205,53 @@ test("oval viewing guide gives bearing, compass point, elevation and honest limi
     lat: 60,
     lon: 25,
     gmLat: 48,
+    mlt: 22.4,
     mainBoundary: 62,
     polewardBoundary: 70,
   });
   assert.equal(near.relation, "equatorward");
   assert.equal(near.visible, false);
-  assert.equal(near.redBeamVisible, true);
   assert.ok(near.elevationDeg! < 0 && near.redBeamElevationDeg! > 0);
-  assert.match(near.headline, /Die Unterkante \(120 km\) liegt .* unter dem Horizont\./);
+  assert.match(near.headline, /Unterkante verdeckt \(.* unter dem Horizont\)/);
+  assert.match(near.headline, /rote Beamer könnten bis .*° über dem Horizont reichen\./);
+  assert.equal(near.horizonAl?.lowerEdge, "beyond");
+  assert.equal(near.horizonAl?.redBeam, "above");
+  assert.match(formatOvalHorizonAl(near.horizonAl)!, /Unterkante auch bei 650 nT/);
+  assert.match(formatOvalHorizonAl(near.horizonAl)!, /rote Beamer schon über dem Horizont/);
 
-  // Far away: both heights stay below the horizon.
+  // With more expansion the lower edge can clear the horizon at a finite model-|AL|.
+  const edge = computeOvalView({
+    lat: 60,
+    lon: 25,
+    gmLat: 50,
+    mlt: 22.4,
+    mainBoundary: 62,
+    polewardBoundary: 70,
+  });
+  assert.equal(edge.visible, false);
+  assert.equal(typeof edge.horizonAl?.lowerEdge, "number");
+  assert.ok((edge.horizonAl!.lowerEdge as number) >= 20);
+  assert.match(formatOvalHorizonAl(edge.horizonAl)!, /Unterkante ab ca\. \d+ nT \|AL\| über dem Horizont/);
+
+  // Far away: both heights stay below the horizon, even up to the model limit.
   const far = computeOvalView({
     lat: 60,
     lon: 25,
     gmLat: 37,
+    mlt: 22.4,
     mainBoundary: 62,
     polewardBoundary: 70,
   });
   assert.equal(far.visible, false);
-  assert.equal(far.redBeamVisible, false);
   assert.ok(far.elevationDeg! < 0 && far.redBeamElevationDeg! < 0);
+  assert.match(far.headline, /Unterkante \(120 km\) und rote Beamer liegen unter dem Horizont\./);
+  assert.equal(far.horizonAl?.lowerEdge, "beyond");
+  assert.equal(far.horizonAl?.redBeam, "beyond");
+  assert.match(formatOvalHorizonAl(far.horizonAl)!, /auch bei 650 nT \|AL\| nicht über dem Horizont/);
+  assert.equal(formatOvalHorizonAl(null), null);
+  // Without MLT the geometry stays available, but no |AL| horizon thresholds are invented.
+  const noMlt = computeOvalView({ lat: 60, lon: 25, gmLat: 48, mainBoundary: 62 });
+  assert.equal(noMlt.horizonAl, null);
 
   // Without poleward boundary the older oval input still works (poleward boundary null).
   const legacy = computeLocalSky(60.17, 24.94, winter, {
@@ -243,7 +274,7 @@ test("oval viewing guide gives bearing, compass point, elevation and honest limi
   assert.equal(inside.relation, "inside");
   assert.equal(inside.elevationDeg, null);
   assert.equal(inside.redBeamElevationDeg, null);
-  assert.equal(inside.redBeamVisible, null);
+  assert.equal(inside.horizonAl, null);
   assert.match(inside.headline, /über den Kopf/);
 
   // North of the oval: look equatorward, opposite the pole bearing.

@@ -52,6 +52,15 @@ Warnung ausgegeben.
   Nordhalbkugel, korrigierte geomagnetische Breite (MLAT) über magnetischer Ortszeit (MLT).
 - **Standort:** CGM-Näherung (Bezugsjahr 2025, 110 km), unter 20° N und auf der Südhalbkugel
   Dipol-Fallback.
+- **Blickrichtung und Horizont:** grobe Geometrie entlang der geraden Peilung zum CGM-Pol mit
+  Unterkante bei 120 km und möglichen roten Beamern bis rund 250 km. Die Horizont-Schwelle
+  sucht im Feldstein-Starkov-Oval bei der jetzigen MLT, ab welchem |Modell-AL| (18–650 nT)
+  die jeweilige Höhe über den Horizont steigt; Ausgabe auf 5 nT gerundet. Keine
+  Sichtvorhersage, keine Lichtbrechung, kein Gelände.
+- **Wolken und Mond vor Ort:** Open-Meteo liefert Bewölkung gesamt und nach Schicht (tief,
+  mittel, hoch) sowie Stundenwerte für einen 6-Stunden-Verlauf. Für die Blockierung zählen
+  tiefe Wolken ab 80 %, sonst die Gesamtwolke. Ein heller Mond ergänzt nur einen
+  Kontrast-Hinweis und sperrt nie. Wetter älter als 60 Minuten gilt als veraltet.
 - **WINDMI:** deterministisches Physikmodell für Modell-AL; für den Vorlauf werden bis zu
   48 h Solarwinddaten genutzt.
 - **GEM-Reproduktion:** WINDMI mit nominellen Parametern für 3.–7. Oktober 2000 aus

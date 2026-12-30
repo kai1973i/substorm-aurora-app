@@ -386,8 +386,9 @@ export default function PrivacyNotice() {
                   <code>api.open-meteo.com</code>
                 </td>
                 <td>
-                  Beim Öffnen der App und bei jeder gültigen Änderung der Koordinaten (Eingabe,
-                  Ortsauswahl, gespeicherter Ort oder Standortfreigabe)
+                  Beim Öffnen der App, bei jeder gültigen Änderung der Koordinaten (Eingabe,
+                  Ortsauswahl, gespeicherter Ort oder Standortfreigabe) und danach alle 10
+                  Minuten, solange der Browser-Tab sichtbar ist (beim Zurückkehren nachgeholt)
                 </td>
                 <td>
                   Koordinaten des Orts (Standard 60,17° N / 24,94° O, gespeicherter, eingegebener
@@ -646,7 +647,7 @@ export default function PrivacyNotice() {
       </div>
 
       <p className="muted privacy-stand">
-        Stand: 27.12.2026. Diese Hinweise beschreiben die aktuelle Version der App. Sie können
+        Stand: 30.12.2026. Diese Hinweise beschreiben die aktuelle Version der App. Sie können
         die Seite ohne Standortfreigabe mit dem Standardort Helsinki oder einem selbst gewählten
         Ort nutzen; blockieren Sie
         Speicherung oder Live-Abrufe im Browser, fehlen die entsprechenden Komfort- oder
