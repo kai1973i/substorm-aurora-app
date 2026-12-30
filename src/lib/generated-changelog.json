@@ -1,5 +1,19 @@
 [
   {
+    "version": "13.0.0",
+    "date": "2026-12-30",
+    "build": "5520ed2",
+    "changes": [
+      "Lokale Sichtbarkeit und Oval-Karte erweitern."
+    ],
+    "notes": [
+      {
+        "text": "Lokale Sichtbarkeit und Oval-Karte erweitern.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "12.1.0",
     "date": "2026-12-30",
     "build": "98922e1",
@@ -263,20 +277,6 @@
     "notes": [
       {
         "text": "Sturmseiten: Kp-Angabe, AL-Minima und Onset-Bezug korrigieren.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "8.2.4",
-    "date": "2026-12-28",
-    "build": "1718519",
-    "changes": [
-      "Live-Kacheln: Quelle SOLAR-1 anzeigen."
-    ],
-    "notes": [
-      {
-        "text": "Live-Kacheln: Quelle SOLAR-1 anzeigen.",
         "category": "verbessert"
       }
     ]
