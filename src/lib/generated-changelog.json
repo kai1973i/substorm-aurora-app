@@ -1,5 +1,19 @@
 [
   {
+    "version": "12.1.0",
+    "date": "2026-12-30",
+    "build": "98922e1",
+    "changes": [
+      "Oval-Karte: Höhen für Unterkante und rote Beamer anzeigen."
+    ],
+    "notes": [
+      {
+        "text": "Oval-Karte: Höhen für Unterkante und rote Beamer anzeigen.",
+        "category": "verbessert"
+      }
+    ]
+  },
+  {
     "version": "12.0.0",
     "date": "2026-12-29",
     "build": "2c19dec",
@@ -263,20 +277,6 @@
     "notes": [
       {
         "text": "Live-Kacheln: Quelle SOLAR-1 anzeigen.",
-        "category": "verbessert"
-      }
-    ]
-  },
-  {
-    "version": "8.2.3",
-    "date": "2026-12-28",
-    "build": "341e182",
-    "changes": [
-      "Archive: Quellenanzeige auf SOLAR-1 vereinheitlichen."
-    ],
-    "notes": [
-      {
-        "text": "Archive: Quellenanzeige auf SOLAR-1 vereinheitlichen.",
         "category": "verbessert"
       }
     ]

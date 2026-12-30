@@ -1,6 +1,6 @@
 {
   "name": "substorm-aurora-app",
-  "version": "12.0.0",
+  "version": "12.1.0",
   "private": true,
   "license": "MIT",
   "description": "PWA für Substurm-Vorhersage, Polarlicht-Oval und lokale Sichtbarkeit",
