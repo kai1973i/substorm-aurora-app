@@ -13,6 +13,9 @@ import {
   compassPoint,
   computeOvalView,
   directionWord,
+  formatOvalElevation,
+  OVAL_RED_BEAM_HEIGHT_KM,
+  OVAL_TARGET_HEIGHT_KM,
   ovalElevationDeg,
 } from "../src/lib/oval-view.ts";
 import {
@@ -147,6 +150,17 @@ test("oval viewing guide gives bearing, compass point, elevation and honest limi
   assert.ok(five !== null && ten !== null && twenty !== null);
   assert.ok(five! > ten! && ten! > 0, "elevation decreases with angular distance");
   assert.ok(twenty! < 0, "120 km oval is below the horizon at 20 degrees distance");
+  assert.equal(OVAL_TARGET_HEIGHT_KM, 120);
+  assert.equal(OVAL_RED_BEAM_HEIGHT_KM, 250);
+  // At 14 degrees the green lower edge is still below the horizon, while 250 km red beams are above it.
+  const lower14 = ovalElevationDeg(14);
+  const red14 = ovalElevationDeg(14, OVAL_RED_BEAM_HEIGHT_KM);
+  assert.ok(lower14 !== null && lower14 < 0);
+  assert.ok(red14 !== null && red14 > 0 && red14 > lower14!);
+  assert.equal(formatOvalElevation(-1.79), "1,8° unter dem Horizont");
+  assert.equal(formatOvalElevation(3.09), "3,1° über dem Horizont");
+  assert.equal(formatOvalElevation(0), "0,0° am Horizont");
+  assert.equal(formatOvalElevation(null), "–");
   assert.equal(ovalElevationDeg(Number.NaN), null);
 
   const bearing = geomagneticPoleBearingDeg(60.17, 24.94);
@@ -175,9 +189,38 @@ test("oval viewing guide gives bearing, compass point, elevation and honest limi
   assert.match(view.headline, /^Blick nach Norden \(\d+°\), etwa \d+° über dem Horizont\.$/);
   assert.equal(view.compassPoint, "N");
   assert.ok(view.elevationDeg !== null && view.elevationDeg > 0 && view.elevationDeg < 60);
+  assert.ok(view.redBeamElevationDeg !== null && view.redBeamElevationDeg > view.elevationDeg!);
+  assert.equal(view.redBeamVisible, true);
   assert.match(view.detail, /Näherung/);
   assert.match(view.detail, /120 km/);
+  assert.match(view.detail, /rote Beamer reichen teils bis rund 250 km/);
   assert.match(view.detail, /Keine Sichtvorhersage/);
+
+  // Near the horizon: lower edge below, 250 km red beams above it.
+  const near = computeOvalView({
+    lat: 60,
+    lon: 25,
+    gmLat: 48,
+    mainBoundary: 62,
+    polewardBoundary: 70,
+  });
+  assert.equal(near.relation, "equatorward");
+  assert.equal(near.visible, false);
+  assert.equal(near.redBeamVisible, true);
+  assert.ok(near.elevationDeg! < 0 && near.redBeamElevationDeg! > 0);
+  assert.match(near.headline, /Die Unterkante \(120 km\) liegt .* unter dem Horizont\./);
+
+  // Far away: both heights stay below the horizon.
+  const far = computeOvalView({
+    lat: 60,
+    lon: 25,
+    gmLat: 37,
+    mainBoundary: 62,
+    polewardBoundary: 70,
+  });
+  assert.equal(far.visible, false);
+  assert.equal(far.redBeamVisible, false);
+  assert.ok(far.elevationDeg! < 0 && far.redBeamElevationDeg! < 0);
 
   // Without poleward boundary the older oval input still works (poleward boundary null).
   const legacy = computeLocalSky(60.17, 24.94, winter, {
@@ -199,6 +242,8 @@ test("oval viewing guide gives bearing, compass point, elevation and honest limi
   });
   assert.equal(inside.relation, "inside");
   assert.equal(inside.elevationDeg, null);
+  assert.equal(inside.redBeamElevationDeg, null);
+  assert.equal(inside.redBeamVisible, null);
   assert.match(inside.headline, /über den Kopf/);
 
   // North of the oval: look equatorward, opposite the pole bearing.

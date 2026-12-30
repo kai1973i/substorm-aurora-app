@@ -2007,8 +2007,9 @@ export default function Home() {
               Schnellstatus oder unter „Vor Ort“ wechseln und löschen. Die Himmelsrichtung zum
               Polarlicht-Oval ist eine Näherung: CGM-Pol 83,71° N, 276,51° O (Bezugsjahr 2025,
               110 km), gerade Peilung zum Pol, Ovalgrenze aus der Feldstein-Starkov-Näherung in
-              120 km Höhe.
-              Daraus folgen eine Peilung, ein Himmelsrichtungswort und eine Höhenangabe über dem
+              120 km Höhe als Unterkante und zusätzlich in rund 250 km Höhe für mögliche rote
+              Beamer.
+              Daraus folgen eine Peilung, ein Himmelsrichtungswort und Höhenangaben über dem
               Horizont; liegt der Ort im Oval, lautet der Hinweis „Blick nach … oder über den
               Kopf“. Die Kompasshilfe nutzt den Browser-Kompass (webkitCompassHeading oder
               absoluter Geräteausrichtungswinkel), fragt die Berechtigung ab und zeigt die
@@ -2588,8 +2589,9 @@ export default function Home() {
             <li>
               <strong>Richtung, Kompass, Oval-Schwelle, Belichtungsrechner und Fotografie-Fenster sind Näherungen.</strong> Die
               Himmelsrichtung nutzt den CGM-Pol und eine gerade Peilung, keine Ausbreitung entlang
-              der Feldlinien; die Höhenangabe über dem Horizont ist aus der
-              Ovalentfernung in 120 km Höhe abgeleitet und keine Sichtvorhersage. Die
+              der Feldlinien; die Höhenangaben über dem Horizont sind aus der Ovalentfernung in
+              120 km Höhe (Unterkante) und rund 250 km Höhe (mögliche rote Beamer) abgeleitet und
+              keine Sichtvorhersage. Die
               Oval-Schwelle ist eine Rückwärtssuche im statistischen Ovalmodell bei der jetzigen
               MLT und auf 18–650 nT begrenzt; sie verschiebt sich mit der MLT und sagt keine
               tatsächliche Sichtbarkeit voraus. Der Belichtungsrechner nutzt die NPF- und

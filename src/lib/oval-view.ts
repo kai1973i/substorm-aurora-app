@@ -7,8 +7,10 @@ import { CGM_POLE_LAT_DEG, CGM_POLE_LON_DEG } from "./cgm.ts";
 
 const DEG = Math.PI / 180;
 const EARTH_RADIUS_KM = 6371;
-/** Typical green aurora emission altitude used for the elevation angle. */
+/** Typical green aurora emission altitude used for the lower edge. */
 export const OVAL_TARGET_HEIGHT_KM = 120;
+/** Coarse upper reach of possible red auroral rays ("rote Beamer"). */
+export const OVAL_RED_BEAM_HEIGHT_KM = 250;
 
 const COMPASS_16 = [
   "N",
@@ -74,6 +76,14 @@ export function ovalElevationDeg(
   return Math.atan2(up, horizontal) / DEG;
 }
 
+export function formatOvalElevation(elevationDeg: number | null): string {
+  if (elevationDeg === null || !Number.isFinite(elevationDeg)) return "–";
+  const value = Math.abs(elevationDeg);
+  if (value < 0.05) return "0,0° am Horizont";
+  const text = value.toFixed(1).replace(".", ",");
+  return `${text}° ${elevationDeg > 0 ? "über" : "unter"} dem Horizont`;
+}
+
 export type OvalRelation = "equatorward" | "inside" | "poleward" | "unavailable";
 
 export interface OvalViewInput {
@@ -94,6 +104,10 @@ export interface OvalViewGuide {
   elevationDeg: number | null;
   /** True if the target is above the horizon; null when unknown/overhead. */
   visible: boolean | null;
+  /** Elevation of possible red beams at 250 km along the same coarse sight line. */
+  redBeamElevationDeg: number | null;
+  /** True if the 250 km red-beam height is above the horizon; null when unknown/overhead. */
+  redBeamVisible: boolean | null;
   headline: string;
   detail: string;
 }
@@ -105,7 +119,8 @@ function roundDeg(value: number): number {
 /**
  * Coarse view guide:
  * - equatorward of the oval: look toward the geomagnetic pole (usually north) at the
- *   equatorward boundary, elevation from 120 km emission height;
+ *   equatorward boundary, elevation from 120 km lower-edge height, plus the coarse
+ *   250 km height for possible red beams;
  * - inside the oval: look toward the pole or overhead;
  * - poleward of the oval: look equatorward (opposite the pole direction).
  * The app only models the northern hemisphere oval; southern latitudes return unavailable.
@@ -124,6 +139,8 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     directionWord: null,
     elevationDeg: null,
     visible: null,
+    redBeamElevationDeg: null,
+    redBeamVisible: null,
     headline,
     detail,
   });
@@ -155,7 +172,8 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     const word = directionWord(bearing);
     const point = compassPoint(bearing);
     const elev = ovalElevationDeg(deltaDeg);
-    if (elev === null) {
+    const redElev = ovalElevationDeg(deltaDeg, OVAL_RED_BEAM_HEIGHT_KM);
+    if (elev === null || redElev === null) {
       return unavailable("Keine Richtungsangabe verfügbar.", "Der Winkel konnte nicht berechnet werden.");
     }
     const visible = elev > 0;
@@ -163,6 +181,7 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     const baseDetail =
       `Näherung: Ziel ist die Ovalkante bei deiner magnetischen Ortszeit in ${OVAL_TARGET_HEIGHT_KM} km Höhe ` +
       `(ca. ${deltaText}° Abstand auf dem Großkreis). Bei höherer Aktivität dehnt sich das Oval zu dir aus. ` +
+      `Mögliche rote Beamer reichen teils bis rund ${OVAL_RED_BEAM_HEIGHT_KM} km Höhe; dadurch kann Polarlicht früher über dem Horizont erscheinen. ` +
       "Keine Sichtvorhersage.";
     if (!visible) {
       return {
@@ -172,10 +191,10 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
         directionWord: word,
         elevationDeg: +elev.toFixed(1),
         visible: false,
-        headline: `Richtung ${word} (${bearing}°): Das Oval liegt bei ${OVAL_TARGET_HEIGHT_KM} km Höhe unter dem Horizont.`,
-        detail:
-          baseDetail +
-          " Polarlichtstrahlen reichen teils höher; bei stärkerer Ausdehnung kann es knapp über dem Horizont erscheinen.",
+        redBeamElevationDeg: +redElev.toFixed(1),
+        redBeamVisible: redElev > 0,
+        headline: `Richtung ${word} (${bearing}°): Die Unterkante (${OVAL_TARGET_HEIGHT_KM} km) liegt ${formatOvalElevation(elev)}.`,
+        detail: baseDetail,
       };
     }
     const elevText =
@@ -189,6 +208,8 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
       directionWord: word,
       elevationDeg: +elev.toFixed(1),
       visible: true,
+      redBeamElevationDeg: +redElev.toFixed(1),
+      redBeamVisible: redElev > 0,
       headline: `Blick nach ${word} (${bearing}°), ${elevText}.`,
       detail: baseDetail,
     };
@@ -211,6 +232,8 @@ export function computeOvalView(input: OvalViewInput): OvalViewGuide {
     directionWord: word,
     elevationDeg: null,
     visible: true,
+    redBeamElevationDeg: null,
+    redBeamVisible: null,
     headline: `Blick nach ${word} (${bearing}°) oder über den Kopf – das Oval steht hoch am Himmel bis zum Zenit.`,
     detail:
       "Näherung: Dein Ort liegt im Bereich des Ovals. Schau nach Norden und über den Kopf; bei Aktivität sind auch andere Himmelsrichtungen möglich. Keine Sichtvorhersage.",

@@ -116,8 +116,9 @@ zugängliche Name des Knopfs. Ab 641 px bleibt die gewohnte Tab-Leiste mit allen
      nur lokal im Browser (`localStorage`, Schlüssel `substorm-places-v1`). Die Himmelsrichtung
      zum Polarlicht-Oval ist eine Näherung (CGM-Pol 83,71° N, 276,51° O, Bezugsjahr 2025,
      110 km, gerade Peilung, Ovalgrenze nach Feldstein-Starkov in 120 km Höhe): Peilung,
-     Himmelsrichtungswort
-     und Höhe über dem Horizont; innerhalb des Ovals „Blick nach … oder über den Kopf“, auf der
+     Himmelsrichtungswort und Höhe über dem Horizont für die Unterkante (120 km) sowie
+     zusätzlich für mögliche rote Beamer bis rund 250 km Höhe; innerhalb des Ovals „Blick nach …
+     oder über den Kopf“, auf der
      Südhalbkugel ohne Oval keine Richtungsangabe. Die Kompasshilfe nutzt
      `webkitCompassHeading` oder den absoluten Geräteausrichtungswinkel, fragt die Berechtigung
      ab und zeigt „X° nach rechts/links“ („Passt“ bei ±15°); ohne Sensor oder Freigabe erscheint
@@ -761,8 +762,9 @@ ausgelegt (Schaltflächen mindestens 48 px hoch):
   Kopfzeile und bei Stand-Zeiten (`Intl` mit Zeitzone des Geräts oder Test-Zeitzone). Werden
   nur im UI verwendet, nie für Berechnungen, Buckets, Archive oder Testfenster.
 - `src/lib/oval-view.ts`, `src/components/OvalDirection.tsx` und
-  `src/components/CompassGuide.tsx`: Näherung für Himmelsrichtung und Höhe zum Oval, Kompasshilfe
-  mit Berechtigung, 3-s-Timeout und Differenzanzeige.
+  `src/components/CompassGuide.tsx`: Näherung für Himmelsrichtung und Höhe zum Oval (Unterkante
+  120 km, mögliche rote Beamer bis rund 250 km), Kompasshilfe mit Berechtigung, 3-s-Timeout und
+  Differenzanzeige.
 - `src/lib/night-windows.ts` und `src/components/NightWindowsCard.tsx`: Fotografie-Fenster aus
   stündlichen Wetterwerten mit den Kriterien Sonne < −18°, Wolken ≤ 50 %, Regen ≤ 0,1 mm,
   Regenrisiko ≤ 50 %; Lücken zählen nie als klar.
@@ -1225,8 +1227,9 @@ aufgerufen.
   ersetzt keine Wettervorhersage. Die Ortssuche nutzt einen GeoNames-Snapshot (Stand
   25.12.2026); Namen und Koordinaten sind ohne Gewähr und werden nicht live abgefragt.
 - Himmelsrichtung, Kompass und Fotografie-Fenster sind Näherungen: gerade Peilung zum CGM-Pol
-  statt Ausbreitung entlang der Feldlinien, Höhe aus der Ovalentfernung in 120 km Höhe (keine
-  Sichtvorhersage), Kompasswerte hängen vom Gerät und seiner Kalibrierung ab. Die Fenster
+  statt Ausbreitung entlang der Feldlinien, Höhen aus der Ovalentfernung für die Unterkante
+  (120 km) und mögliche rote Beamer (bis rund 250 km; keine Sichtvorhersage), Kompasswerte
+  hängen vom Gerät und seiner Kalibrierung ab. Die Fenster
   nutzen stündliche Open-Meteo-Werte und eine Astronomie-Näherung für Sonne und Mond; sie sind
   keine Minute-für-Minute-Vorhersage und keine Sichtgarantie. Fehlende Stundenwerte werden
   nicht gefüllt; der Mond schließt ein Fenster nicht aus, sondern wird nur als Störfaktor

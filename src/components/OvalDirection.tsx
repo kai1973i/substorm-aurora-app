@@ -1,7 +1,12 @@
 "use client";
 
 import type { LocalSkyResult } from "@/lib/local-sky";
-import { computeOvalView } from "@/lib/oval-view";
+import {
+  computeOvalView,
+  formatOvalElevation,
+  OVAL_RED_BEAM_HEIGHT_KM,
+  OVAL_TARGET_HEIGHT_KM,
+} from "@/lib/oval-view";
 import CompassGuide from "@/components/CompassGuide";
 
 interface OvalDirectionProps {
@@ -38,6 +43,22 @@ export default function OvalDirection({ lat, lon, result }: OvalDirectionProps) 
         {view.headline}
       </p>
       <p className="muted">{view.detail}</p>
+      {view.elevationDeg !== null && view.redBeamElevationDeg !== null ? (
+        <p
+          className="oval-heights"
+          data-oval-heights
+          data-oval-red-beam-visible={view.redBeamVisible === null ? "" : String(view.redBeamVisible)}
+        >
+          <span data-oval-lower-edge>
+            Unterkante ({OVAL_TARGET_HEIGHT_KM} km):{" "}
+            <strong>{formatOvalElevation(view.elevationDeg)}</strong>
+          </span>
+          <span data-oval-red-beams>
+            Mögliche rote Beamer (bis rund {OVAL_RED_BEAM_HEIGHT_KM} km):{" "}
+            <strong>{formatOvalElevation(view.redBeamElevationDeg)}</strong>
+          </span>
+        </p>
+      ) : null}
       {view.targetBearingDeg !== null && view.directionWord !== null ? (
         <div className="oval-compass">
           <div className="oval-target">
